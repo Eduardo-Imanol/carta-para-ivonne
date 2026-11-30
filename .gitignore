@@ -2,3 +2,6 @@
 .opencode/package.json
 .opencode/package-lock.json
 .DS_Store
+
+# Local Netlify folder
+.netlify
