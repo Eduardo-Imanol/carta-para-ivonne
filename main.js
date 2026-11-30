@@ -12,6 +12,7 @@ document.body.appendChild(crearBarraMusica(music));
 const cargaRegalo = document.querySelector('#carga-regalo');
 const cargaPastel = document.querySelector('#carga-pastel');
 const microPermiso = document.querySelector('#micro-permiso');
+const microFlotante = document.querySelector('#micro-flotante');
 const soplaGuia = document.querySelector('#sopla-guia');
 let microPastelPermitido = false;
 
@@ -24,6 +25,7 @@ try {
 function actualizarGuiaPastel(conPermiso) {
   microPastelPermitido = Boolean(conPermiso);
   soplaGuia?.classList.toggle('is-tacto', !microPastelPermitido);
+  if (microFlotante) microFlotante.hidden = microPastelPermitido;
   const texto = soplaGuia?.querySelector('.sopla-guia__texto');
   if (texto) {
     texto.textContent = microPastelPermitido
@@ -31,6 +33,10 @@ function actualizarGuiaPastel(conPermiso) {
       : 'Toca cada vela para apagarla';
   }
 }
+
+microFlotante?.addEventListener('click', () => {
+  window.dispatchEvent(new CustomEvent('pastel:activar-micro'));
+});
 
 actualizarGuiaPastel(microPastelPermitido);
 
@@ -44,7 +50,7 @@ function ocultarCarga(elemento) {
 
 async function pedirMicrofono() {
   if (!navigator.mediaDevices?.getUserMedia || !(window.AudioContext || window.webkitAudioContext)) {
-    if (microPermiso) microPermiso.textContent = 'Toca las velas si no usas micrófono';
+    if (microPermiso) microPermiso.textContent = 'Toca cada vela para apagarla';
     return;
   }
   try {
@@ -145,6 +151,7 @@ window.addEventListener('pastel:celebrar', () => {
   starShower(64);
   confetiExplosion();
   soplaGuia?.classList.add('is-oculto');
+  if (microFlotante) microFlotante.hidden = true;
 });
 
 window.addEventListener('pastel:error', () => ocultarCarga(cargaPastel));

@@ -564,6 +564,14 @@ function CakeStageApp({ music, onComplete, onError, onReady }) {
     void start();
   }, [pauseMusic, start]);
 
+  useEffect(() => {
+    const activar = () => {
+      if (!allOut) beginListening();
+    };
+    window.addEventListener('pastel:activar-micro', activar);
+    return () => window.removeEventListener('pastel:activar-micro', activar);
+  }, [allOut, beginListening]);
+
   useEffect(() => { pauseMusic(); }, [pauseMusic]);
 
   useEffect(() => {

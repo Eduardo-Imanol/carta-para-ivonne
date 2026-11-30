@@ -1180,6 +1180,58 @@ body.musica-activa .recuerdos-contenido {
   text-shadow: 0 1px 8px rgba(110, 86, 92, 0.5);
 }
 
+.micro-flotante {
+  position: absolute;
+  bottom: calc(max(0.7rem, env(safe-area-inset-bottom) + 0.35rem) + 2.35rem);
+  left: 50%;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 248, 240, 0.74);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow:
+    0 6px 18px rgba(110, 86, 92, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: var(--texto-carta);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: clamp(0.68rem, 2.9vw, 0.78rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.86;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: opacity 260ms ease, transform 160ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.micro-flotante[hidden] {
+  display: none;
+}
+
+.micro-flotante svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--dorado);
+}
+
+.micro-flotante:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+.micro-flotante:focus-visible {
+  outline: 2px solid rgba(201, 162, 39, 0.6);
+  outline-offset: 2px;
+}
+
 .sopla-guia {
   position: absolute;
   bottom: max(0.7rem, calc(env(safe-area-inset-bottom) + 0.35rem));

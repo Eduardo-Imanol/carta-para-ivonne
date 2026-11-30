@@ -25,7 +25,7 @@ export function crearBarraMusica(music) {
           <span class="reproductor__eq" aria-hidden="true">
             ${BARRAS.map((barra, indice) => `<span style="height:${barra.altura}px;--dur:${barra.duracion}s;--retraso:${(indice * 0.12).toFixed(2)}s"></span>`).join('')}
           </span>
-          <p class="reproductor__titulo">¡feliz cumpleaños!</p>
+          <p class="reproductor__titulo">¡Feliz cumpleaños!</p>
           ${ICONO_CORAZON}
         </div>
         <div class="reproductor__meta">
