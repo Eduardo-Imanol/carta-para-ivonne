@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { getMicPermission, releaseMicrophone, useBlowDetector } from '../hooks/useBlowDetector.js';
+import { needsSafariFixes } from '../lib/detectBrowser.js';
 
 const CANDLE_COUNT = 8;
 const FLAME_W = 20 / 320;
@@ -312,7 +313,7 @@ function SmokePuff({ origin, delay }) {
 }
 
 function SparkleColumn({ active, topY }) {
-  const count = 36;
+  const count = needsSafariFixes ? 18 : 36;
   const refs = useRef([...Array(count)].map(() => ({ y: Math.random(), x: (Math.random() - 0.5) * 0.22, z: (Math.random() - 0.5) * 0.22, s: 0.008 + Math.random() * 0.012, v: 0.22 + Math.random() * 0.25 })));
   const group = useRef();
   const tex = useMemo(() => makeRadialTexture('rgba(255,255,245,1)', 'rgba(232,200,122,0.85)', 'rgba(232,200,122,0)'), []);
@@ -488,10 +489,11 @@ class CanvasErrorBoundary extends React.Component {
   render(){ return this.state.err ? null : this.props.children; }
 }
 
-function CakeCanvas({ lit, onExtinguish, onReady, onError }) {
+function CakeCanvas({ lit, onExtinguish, onReady, onError, frameActive }) {
   return h(CanvasErrorBoundary, { onError },
     h(Canvas, {
-      dpr: [1, window.innerWidth <= 768 ? 1.5 : 2],
+      dpr: [1, needsSafariFixes ? 1.5 : window.innerWidth <= 768 ? 1.5 : 2],
+      frameloop: needsSafariFixes && !frameActive ? 'never' : 'always',
       camera: { fov: 42, near: 0.1, far: 100, position: [0, 0.8, 4.8] },
       gl: { antialias: true, alpha: true, powerPreference: 'high-performance' },
       style: { width: '100%', height: '100%', display: 'block', touchAction: 'none' },
@@ -507,7 +509,7 @@ function CakeCanvas({ lit, onExtinguish, onReady, onError }) {
 }
 
 function Overlay({ status, onStart, allOut }) {
-  const statusText = 'Apaga todas las velas';
+  const statusText = 'Sopla fuerte al micrófono';
 
   return h('button', {
     className: `pastel-pill backdrop-blur-md border-t border-white/80 border-x border-b border-amber-200/50 ${status === 'listening' ? 'is-escuchando' : ''} ${status === 'calibrating' ? 'is-pidiendo' : ''} ${status === 'denied' || status === 'unsupported' ? 'is-sin-micro' : ''} ${allOut ? 'is-listo' : ''}`.trim(),
@@ -539,10 +541,36 @@ function CakeStageApp({ music, onComplete, onError, onReady }) {
   const musicPausedRef = useRef(false);
   const isPlayingRef = useRef(false);
   const autoStartedRef = useRef(false);
+  const wrapRef = useRef(null);
+  const [frameActive, setFrameActive] = useState(true);
   const allOut = lit.every((v) => !v);
   const onCanvasError = useCallback((e) => { console.error(e); onError?.(e); }, [onError]);
 
   useEffect(() => { litRef.current = lit; }, [lit]);
+
+  useEffect(() => {
+    if (!needsSafariFixes) return;
+    const node = wrapRef.current;
+    let visible = !document.hidden;
+    let intersecting = true;
+    const actualizar = () => setFrameActive(visible && intersecting);
+    const alCambiarVisibilidad = () => {
+      visible = !document.hidden;
+      actualizar();
+    };
+    const observador = node
+      ? new IntersectionObserver(([entrada]) => {
+          intersecting = entrada.isIntersecting;
+          actualizar();
+        }, { threshold: 0.05 })
+      : null;
+    if (node && observador) observador.observe(node);
+    document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    return () => {
+      observador?.disconnect();
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+    };
+  }, []);
   useEffect(() => {
     const unsub = music.subscribe((s) => { isPlayingRef.current = s.isPlaying; });
     return unsub;
@@ -631,6 +659,7 @@ function CakeStageApp({ music, onComplete, onError, onReady }) {
     if (!allOut || celebratedRef.current) return;
     celebratedRef.current = true;
     stop();
+    if (needsSafariFixes) releaseMicrophone();
     resumeMusic();
     window.dispatchEvent(new CustomEvent('pastel:celebrar'));
     completeTimer.current = window.setTimeout(() => onComplete?.(), 1600);
@@ -642,9 +671,9 @@ function CakeStageApp({ music, onComplete, onError, onReady }) {
     if (musicPausedRef.current) { musicPausedRef.current = false; music.resume(); }
   }, [music]);
 
-  return h('div', { className: 'pastel-stage-r3f' },
+  return h('div', { className: 'pastel-stage-r3f', ref: wrapRef },
     h('div', { className: 'pastel-canvas-wrap' },
-      h(CakeCanvas, { lit, onExtinguish: extinguish, onReady, onError: onCanvasError })
+      h(CakeCanvas, { lit, onExtinguish: extinguish, onReady, onError: onCanvasError, frameActive })
     ),
     h(Overlay, { status, onStart: beginListening, allOut })
   );
@@ -660,6 +689,7 @@ export function crearCakeBlowStage({ music, onComplete, onReady }) {
     if (error) console.error('No se pudo cargar el pastel 3D:', error);
     if (mount) mount.style.display = 'none';
     fallback?.classList.add('is-visible');
+    window.dispatchEvent(new CustomEvent('pastel:fallback'));
   }
 
   window.addEventListener('pastel:error', (e) => mostrarFallback(e.detail));

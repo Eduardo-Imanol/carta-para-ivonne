@@ -5,9 +5,20 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { music } from './src/hooks/useMusic.js';
 import { crearBarraMusica } from './src/components/MusicPlayerBar.js';
+import { needsSafariFixes } from './src/lib/detectBrowser.js';
 
 music.init();
 document.body.appendChild(crearBarraMusica(music));
+
+let primeAudioContext = null;
+if (needsSafariFixes) {
+  document.body.classList.add('safari-ios');
+  void import('./src/hooks/useBlowDetector.js')
+    .then(({ primeAudioContext: prime }) => {
+      primeAudioContext = prime;
+    })
+    .catch(() => {});
+}
 
 const cargaRegalo = document.querySelector('#carga-regalo');
 const cargaPastel = document.querySelector('#carga-pastel');
@@ -24,11 +35,12 @@ try {
 
 function actualizarGuiaPastel(conPermiso) {
   microPastelPermitido = Boolean(conPermiso);
+  document.body.classList.toggle('micro-habilitado', microPastelPermitido);
   soplaGuia?.classList.toggle('is-tacto', !microPastelPermitido);
   if (microFlotante) microFlotante.hidden = microPastelPermitido;
   const texto = soplaGuia?.querySelector('.sopla-guia__texto');
   if (texto) {
-    texto.textContent = 'Apaga todas las velas';
+    texto.textContent = 'Intenta apagar las velas soplando como a unas velas 😉';
   }
 }
 
@@ -162,6 +174,10 @@ window.addEventListener('pastel:micro-denegado', () => {
   actualizarGuiaPastel(false);
 });
 
+window.addEventListener('pastel:fallback', () => {
+  actualizarGuiaPastel(microPastelPermitido);
+});
+
 let pastel = null;
 async function obtenerPastel() {
   if (pastel) return pastel;
@@ -201,7 +217,6 @@ const recuerdos = [...document.querySelectorAll('.recuerdo')];
 const botonVolver = document.querySelector('#volver-recuerdos');
 const barraProgreso = document.querySelector('#progreso-recuerdos');
 const pantalla3 = document.querySelector('#pastel');
-const botonContinuar = document.querySelector('#continuar-sorpresa');
 const pantalla4 = document.querySelector('#carta-final');
 const aro = document.querySelector('#aro-transicion');
 const botonVolverCarta = document.querySelector('#volver-a-ver');
@@ -214,10 +229,14 @@ let musicaIniciada = false;
 function iniciarMusica() {
   if (musicaIniciada) return;
   musicaIniciada = true;
+  if (needsSafariFixes && typeof primeAudioContext === 'function') {
+    void primeAudioContext();
+  }
   music.start();
 }
 
 async function mostrarPantalla3() {
+  cancelarAvancePastel();
   detenerAutoScroll();
   pantalla2.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
@@ -243,8 +262,6 @@ async function mostrarPantalla3() {
   }
 }
 
-botonContinuar.addEventListener('click', mostrarPantalla3);
-
 function programarTransicion(funcion, demora) {
   temporizadoresTransicion.push(window.setTimeout(funcion, demora));
 }
@@ -266,6 +283,7 @@ function animarAroYDestello() {
 
 function mostrarPantalla4() {
   if (pantalla4.classList.contains('is-visible')) return;
+  detenerAutoScroll();
   document.body.classList.remove('en-pastel');
   pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla4.style.transitionDuration = `${DURACION_FUNDIDO}s`;
@@ -276,6 +294,7 @@ function mostrarPantalla4() {
   pantalla4.removeAttribute('aria-hidden');
   animarAroYDestello();
   starShower(56);
+  iniciarAutoScrollCarta();
   programarTransicion(() => {
     pantalla3.style.transitionDuration = '';
     pantalla4.style.transitionDuration = '';
@@ -291,6 +310,7 @@ window.addEventListener('pastel:completo', mostrarPantalla4);
 
 function volverAlInicio() {
   limpiarTransicion();
+  cancelarAvancePastel();
   detenerAutoScroll();
   pantalla4.classList.remove('is-visible');
   pantalla4.setAttribute('aria-hidden', 'true');
@@ -337,49 +357,172 @@ function actualizarProgreso() {
 pantalla2.addEventListener('scroll', actualizarProgreso, { passive: true });
 window.addEventListener('resize', actualizarProgreso, { passive: true });
 
-const pistaScroll = document.querySelector('#pista-scroll');
-const eventosInteraccion = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-let autoScrollId = 0;
-let autoScrollTimer = 0;
+let avancePastel = false;
+let temporizadorAvancePastel = 0;
 
-function detenerAutoScroll() {
-  window.clearTimeout(autoScrollTimer);
-  autoScrollTimer = 0;
-  if (autoScrollId) window.cancelAnimationFrame(autoScrollId);
-  autoScrollId = 0;
-  pistaScroll?.classList.add('is-oculto');
-  for (const evento of eventosInteraccion) pantalla2.removeEventListener(evento, detenerAutoScroll);
+function cancelarAvancePastel() {
+  window.clearTimeout(temporizadorAvancePastel);
+  temporizadorAvancePastel = 0;
+  avancePastel = false;
 }
 
-function iniciarAutoScroll() {
-  detenerAutoScroll();
-  if (reduceMovimiento || pantalla2.scrollHeight <= pantalla2.clientHeight + 8) return;
-  pistaScroll?.classList.remove('is-oculto');
-  for (const evento of eventosInteraccion) {
-    pantalla2.addEventListener(evento, detenerAutoScroll, { passive: true });
+function verificarFinalGaleria() {
+  if (avancePastel || !pantalla2.classList.contains('is-visible')) return;
+  const recorrido = pantalla2.scrollHeight - pantalla2.clientHeight;
+  if (recorrido <= 0 || pantalla2.scrollTop < recorrido - 24) return;
+  avancePastel = true;
+  temporizadorAvancePastel = window.setTimeout(() => {
+    temporizadorAvancePastel = 0;
+    if (pantalla2.classList.contains('is-visible')) {
+      void mostrarPantalla3();
+    } else {
+      avancePastel = false;
+    }
+  }, 600);
+}
+
+pantalla2.addEventListener('scroll', verificarFinalGaleria, { passive: true });
+
+const pistaScroll = document.querySelector('#pista-scroll');
+const eventosInteraccion = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+const VELOCIDAD_AUTO_SCROLL = 38;
+const VELOCIDAD_AUTO_SCROLL_CARTA = 18;
+const RETARDO_REANUDAR = 1200;
+
+function crearAutoScroll({ elemento, pista = null, velocidad, retardoInicio = 850, alAvanzar, alLlegarAlFinal }) {
+  let cuadro = 0;
+  let temporizador = 0;
+  let temporizadorReanudacion = 0;
+  let interrumpido = false;
+  let activo = false;
+
+  function enFinal() {
+    const recorrido = elemento.scrollHeight - elemento.clientHeight;
+    return recorrido <= 0 || elemento.scrollTop >= recorrido - 2;
   }
-  autoScrollTimer = window.setTimeout(() => {
-    const inicio = performance.now();
-    let ultimo = inicio;
-    let posicion = pantalla2.scrollTop;
+
+  function cancelarReanudacion() {
+    window.clearTimeout(temporizadorReanudacion);
+    temporizadorReanudacion = 0;
+  }
+
+  function programarReanudacion() {
+    cancelarReanudacion();
+    if (!activo || !elemento.classList.contains('is-visible')) return;
+    if (reduceMovimiento || cuadro || temporizador) return;
+    if (enFinal()) return;
+    temporizadorReanudacion = window.setTimeout(() => {
+      temporizadorReanudacion = 0;
+      if (!activo || !elemento.classList.contains('is-visible')) return;
+      if (reduceMovimiento || enFinal()) return;
+      arrancar();
+    }, RETARDO_REANUDAR);
+  }
+
+  function pausar() {
+    if (!activo) return;
+    window.clearTimeout(temporizador);
+    temporizador = 0;
+    if (cuadro) window.cancelAnimationFrame(cuadro);
+    cuadro = 0;
+    interrumpido = true;
+    pista?.classList.add('is-oculto');
+    programarReanudacion();
+  }
+
+  function parar() {
+    activo = false;
+    window.clearTimeout(temporizador);
+    temporizador = 0;
+    cancelarReanudacion();
+    if (cuadro) window.cancelAnimationFrame(cuadro);
+    cuadro = 0;
+    interrumpido = false;
+    pista?.classList.add('is-oculto');
+    for (const evento of eventosInteraccion) elemento.removeEventListener(evento, pausar);
+  }
+
+  function arrancar() {
+    cancelarReanudacion();
+    if (!activo || cuadro || temporizador) return;
+    if (!elemento.classList.contains('is-visible')) return;
+    if (reduceMovimiento || elemento.scrollHeight <= elemento.clientHeight + 8) {
+      parar();
+      return;
+    }
+    interrumpido = false;
+    let ultimo = performance.now();
+    let posicion = elemento.scrollTop;
     const paso = (ahora) => {
       const delta = Math.min((ahora - ultimo) / 1000, 0.05);
       ultimo = ahora;
-      posicion += 38 * delta;
-      pantalla2.scrollTop = posicion;
-      actualizarProgreso();
-      const recorrido = pantalla2.scrollHeight - pantalla2.clientHeight;
-      if (ahora - inicio >= 8500 || pantalla2.scrollTop >= recorrido - 1) {
-        detenerAutoScroll();
+      posicion += velocidad * delta;
+      const recorrido = elemento.scrollHeight - elemento.clientHeight;
+      if (posicion >= recorrido - 1) {
+        elemento.scrollTop = recorrido;
+        cuadro = 0;
+        alAvanzar?.();
+        alLlegarAlFinal?.();
         return;
       }
-      autoScrollId = window.requestAnimationFrame(paso);
+      elemento.scrollTop = posicion;
+      alAvanzar?.();
+      cuadro = window.requestAnimationFrame(paso);
     };
-    autoScrollId = window.requestAnimationFrame(paso);
-  }, 850);
+    cuadro = window.requestAnimationFrame(paso);
+  }
+
+  function iniciar() {
+    parar();
+    if (reduceMovimiento) return;
+    activo = true;
+    pista?.classList.remove('is-oculto');
+    for (const evento of eventosInteraccion) {
+      elemento.addEventListener(evento, pausar, { passive: true });
+    }
+    temporizador = window.setTimeout(() => {
+      temporizador = 0;
+      arrancar();
+    }, retardoInicio);
+  }
+
+  elemento.addEventListener('scroll', () => {
+    if (interrumpido) programarReanudacion();
+  }, { passive: true });
+
+  return { iniciar, parar };
+}
+
+const autoScrollRecuerdos = crearAutoScroll({
+  elemento: pantalla2,
+  pista: pistaScroll,
+  velocidad: VELOCIDAD_AUTO_SCROLL,
+  retardoInicio: 850,
+  alAvanzar: actualizarProgreso,
+  alLlegarAlFinal: verificarFinalGaleria,
+});
+
+const autoScrollCarta = crearAutoScroll({
+  elemento: pantalla4,
+  velocidad: VELOCIDAD_AUTO_SCROLL_CARTA,
+  retardoInicio: 1600,
+});
+
+function detenerAutoScroll() {
+  autoScrollRecuerdos.parar();
+  autoScrollCarta.parar();
+}
+
+function iniciarAutoScroll() {
+  autoScrollRecuerdos.iniciar();
+}
+
+function iniciarAutoScrollCarta() {
+  autoScrollCarta.iniciar();
 }
 
 function mostrarPantalla2() {
+  cancelarAvancePastel();
   pantalla2.scrollTop = 0;
   if (!galeriaPreparada) prepararGaleria();
   music.establecerVisible(true);
@@ -392,6 +535,7 @@ function mostrarPantalla2() {
 }
 
 function ocultarPantalla2() {
+  cancelarAvancePastel();
   detenerAutoScroll();
   music.establecerVisible(false);
   pantalla2.classList.remove('is-visible');
@@ -535,9 +679,10 @@ function crearEfectos(escena, camara, escala, esMovil) {
   const suave = texturaSuave();
   const temporal = new THREE.Object3D();
   const aleatorio = (min, max) => min + Math.random() * (max - min);
+  const factorParticulas = needsSafariFixes ? 0.5 : 1;
   escena.add(grupo);
 
-  const cantidadChispas = esMovil ? 80 : 140;
+  const cantidadChispas = Math.max(1, Math.round((esMovil ? 80 : 140) * factorParticulas));
   const posicionesChispas = new Float32Array(cantidadChispas * 3);
   const coloresChispas = new Float32Array(cantidadChispas * 3);
   const chispas = [];
@@ -571,7 +716,7 @@ function crearEfectos(escena, camara, escala, esMovil) {
   grupo.add(puntosChispas);
 
   const hebras = 3;
-  const puntosPorHebra = esMovil ? 48 : 76;
+  const puntosPorHebra = Math.max(1, Math.round((esMovil ? 48 : 76) * factorParticulas));
   const totalEspiral = hebras * puntosPorHebra;
   const posicionesEspiral = new Float32Array(totalEspiral * 3);
   const coloresEspiral = new Float32Array(totalEspiral * 3);
@@ -601,7 +746,7 @@ function crearEfectos(escena, camara, escala, esMovil) {
   grupo.add(puntosEspiral);
 
   const mapaConfeti = texturaConfeti();
-  const cantidadConfeti = esMovil ? 48 : 84;
+  const cantidadConfeti = Math.max(1, Math.round((esMovil ? 48 : 84) * factorParticulas));
   const confeti = [];
   const paletaConfeti = [0xE8C87A, 0xC9A227, 0xF9EEDD, 0xEFB98A];
   const mallaConfeti = new THREE.InstancedMesh(
@@ -632,7 +777,7 @@ function crearEfectos(escena, camara, escala, esMovil) {
   mallaConfeti.frustumCulled = false;
   grupo.add(mallaConfeti);
 
-  const cantidadBokeh = esMovil ? 20 : 34;
+  const cantidadBokeh = Math.max(1, Math.round((esMovil ? 20 : 34) * factorParticulas));
   const posicionesBokeh = new Float32Array(cantidadBokeh * 3);
   const coloresBokeh = new Float32Array(cantidadBokeh * 3);
   const bokeh = [];
@@ -793,7 +938,8 @@ async function iniciar() {
   }
 
   const esMovil = window.matchMedia('(max-width: 600px)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, esMovil ? 1.5 : 2));
+  const dprMaximo = needsSafariFixes ? 1.5 : esMovil ? 1.5 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprMaximo));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -837,7 +983,7 @@ async function iniciar() {
   const cargador = new GLTFLoader().setDRACOLoader(draco);
 
   window.addEventListener('pagehide', () => {
-    renderer.setAnimationLoop(null);
+    detenerLoop();
     controles.dispose();
     draco.dispose();
     liberar(scene);
@@ -849,6 +995,7 @@ async function iniciar() {
   let efectos;
   let escalaModelo;
   let sinModelo = false;
+  let animando = false;
   try {
     const gltf = await cargador.loadAsync('./assets/regalo.glb');
     modelo = gltf.scene;
@@ -890,7 +1037,7 @@ async function iniciar() {
       controles.enabled = true;
       modelo.scale.setScalar(1);
       modelo.position.copy(posicionBase);
-      renderer.setAnimationLoop(cuadro);
+      iniciarLoop();
     }
   }
 
@@ -913,7 +1060,7 @@ async function iniciar() {
       mostrarPantalla2();
       if (!sinModelo) {
         temporizadorParada = window.setTimeout(() => {
-          renderer.setAnimationLoop(null);
+          detenerLoop();
           temporizadorParada = null;
         }, 50);
       }
@@ -1001,7 +1148,7 @@ async function iniciar() {
       if (avance >= 1) {
         transicion.activo = false;
         temporizadorParada = window.setTimeout(() => {
-          renderer.setAnimationLoop(null);
+          detenerLoop();
           temporizadorParada = null;
         }, 700);
       }
@@ -1010,7 +1157,28 @@ async function iniciar() {
     renderer.render(scene, camara);
   }
 
-  if (!sinModelo) renderer.setAnimationLoop(cuadro);
+  function iniciarLoop() {
+    if (animando || sinModelo) return;
+    animando = true;
+    renderer.setAnimationLoop(cuadro);
+  }
+
+  function detenerLoop() {
+    animando = false;
+    renderer.setAnimationLoop(null);
+  }
+
+  if (needsSafariFixes) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        detenerLoop();
+      } else if (!escena.classList.contains('is-oculta')) {
+        iniciarLoop();
+      }
+    });
+  }
+
+  iniciarLoop();
 }
 
 iniciar();

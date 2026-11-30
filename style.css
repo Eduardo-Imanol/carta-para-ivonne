@@ -1088,21 +1088,6 @@ body.musica-activa .recuerdos-contenido {
   padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
 }
 
-.accion--continuar {
-  position: relative;
-  z-index: 2;
-  bottom: auto;
-  left: auto;
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  margin: clamp(5rem, 16vh, 8rem) auto clamp(0.75rem, 2vh, 1.25rem);
-  padding: 0.85rem 1.5rem;
-  text-align: center;
-  white-space: normal;
-  transform: none;
-}
-
 .pantalla-pastel {
   position: fixed;
   inset: 0;
@@ -1241,7 +1226,7 @@ body.musica-activa .recuerdos-contenido {
 
 .micro-flotante {
   position: absolute;
-  bottom: calc(max(0.7rem, env(safe-area-inset-bottom) + 0.35rem) + 2.35rem);
+  bottom: calc(max(0.7rem, calc(env(safe-area-inset-bottom) + 0.35rem)) + 3.1rem);
   left: 50%;
   z-index: 6;
   display: inline-flex;
@@ -1318,9 +1303,11 @@ body.musica-activa .recuerdos-contenido {
 }
 
 .sopla-guia span {
-  font-size: clamp(0.66rem, 2.8vw, 0.78rem);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
+  max-width: min(calc(100vw - 2rem), 24rem);
+  font-size: clamp(0.62rem, 2.5vw, 0.74rem);
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .sopla-guia svg {
@@ -1343,9 +1330,9 @@ body.musica-activa .recuerdos-contenido {
 
 .pastel-pill {
   position: absolute;
-  top: max(0.9rem, calc(env(safe-area-inset-top) + 0.5rem));
+  bottom: calc(max(0.7rem, calc(env(safe-area-inset-bottom) + 0.35rem)) + 3.1rem);
   left: 50%;
-  z-index: 4;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
@@ -1374,6 +1361,10 @@ body.musica-activa .recuerdos-contenido {
     transform 160ms ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+body:not(.micro-habilitado) .pastel-pill {
+  display: none;
 }
 
 .pastel-pill.backdrop-blur-md {
@@ -2082,4 +2073,55 @@ body.musica-activa .carta-acciones .accion {
     opacity: 0;
     transform: translate3d(var(--dx), calc(var(--dy) + 26vh), 0) rotate(var(--giro)) scale(0.9);
   }
+}
+
+.activar-musica {
+  position: fixed;
+  bottom: calc(max(clamp(1.5rem, 6vh, 3rem), env(safe-area-inset-bottom)) + 5.4rem);
+  left: 50%;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.5rem;
+  border: 1px solid rgba(232, 200, 122, 0.8);
+  border-radius: 999px;
+  background: #FFF8F0;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: clamp(0.9rem, 3.6vw, 1rem);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  box-shadow:
+    0 0 0 4px rgba(232, 200, 122, 0.18),
+    0 8px 24px rgba(201, 162, 39, 0.28),
+    inset 0 0 12px rgba(232, 200, 122, 0.35);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.activar-musica[hidden] {
+  display: none;
+}
+
+.activar-musica:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+.activar-musica:focus-visible {
+  outline: 2px solid var(--dorado-claro);
+  outline-offset: 4px;
+}
+
+body.safari-ios .pastel-ambiente > span:nth-child(n + 15),
+body.safari-ios .carta-efectos__bokeh > span:nth-child(n + 8) {
+  display: none;
+}
+
+body.safari-ios .pantalla-pastel:not(.is-visible) .pastel-ambiente span,
+body.safari-ios .pantalla-recuerdos:not(.is-visible) .recuerdos-efectos span,
+body.safari-ios .pantalla-carta:not(.is-visible) .carta-efectos span {
+  animation-play-state: paused;
 }

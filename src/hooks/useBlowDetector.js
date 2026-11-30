@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { needsSafariFixes } from '../lib/detectBrowser.js';
 
 export const getBlowMetrics = () => lastMetrics;
+
+const SAFARI_MIC_GAIN = 2.5;
 
 const debugBlow =
   typeof window !== 'undefined' &&
@@ -105,6 +108,13 @@ export function getMicPermission() {
 export function armMicrophone() {
   if (permissionState !== 'granted') return;
   resumeContext(ensureContext());
+}
+
+export function primeAudioContext() {
+  const context = ensureContext();
+  if (!context) return Promise.resolve();
+  if (context.state === 'suspended') return context.resume().catch(() => {});
+  return Promise.resolve();
 }
 
 export function releaseMicrophone() {
@@ -282,7 +292,7 @@ export function useBlowDetector(onBlow) {
 
     const source = context.createMediaStreamSource(stream);
     const gain = context.createGain();
-    gain.gain.value = BLOW_TUNING.gain;
+    gain.gain.value = needsSafariFixes ? SAFARI_MIC_GAIN : BLOW_TUNING.gain;
     const analyser = context.createAnalyser();
     analyser.fftSize = BLOW_TUNING.fftSize;
     analyser.smoothingTimeConstant = BLOW_TUNING.smoothing;

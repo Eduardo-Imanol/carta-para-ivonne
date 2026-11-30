@@ -1,3 +1,5 @@
+import { needsSafariFixes } from '../lib/detectBrowser.js';
+
 const VIDEO_ID = 'qu4Tw7ocewc';
 const API_URL = 'https://www.youtube.com/iframe_api';
 
@@ -63,9 +65,52 @@ let player = null;
 let mount = null;
 let progressTimer = null;
 let reanudarTrasVelasPendiente = false;
+let wantsToPlay = false;
+let activationTimer = null;
+let fallbackButton = null;
 
 function getState() {
   return { ...state };
+}
+
+function ocultarBotonMusica() {
+  if (fallbackButton) fallbackButton.hidden = true;
+}
+
+function mostrarBotonMusica() {
+  if (!needsSafariFixes) return;
+  if (!fallbackButton) {
+    fallbackButton = document.createElement('button');
+    fallbackButton.type = 'button';
+    fallbackButton.className = 'activar-musica';
+    fallbackButton.textContent = 'Activar música';
+    fallbackButton.addEventListener('click', () => {
+      ocultarBotonMusica();
+      wantsToPlay = true;
+      if (player) {
+        try {
+          player.playVideo();
+        } catch {
+          start();
+        }
+      } else {
+        start();
+      }
+      programarVerificacionMusica();
+    });
+    document.body.appendChild(fallbackButton);
+  }
+  fallbackButton.hidden = false;
+}
+
+function programarVerificacionMusica() {
+  if (!needsSafariFixes) return;
+  if (activationTimer !== null) window.clearTimeout(activationTimer);
+  activationTimer = window.setTimeout(() => {
+    activationTimer = null;
+    if (!wantsToPlay || state.isPlaying || state.isUnavailable) return;
+    mostrarBotonMusica();
+  }, 2200);
 }
 
 function notificar() {
@@ -123,7 +168,7 @@ function crearPlayer() {
     player = new YT.Player(host, {
       videoId: VIDEO_ID,
       playerVars: {
-        autoplay: 1,
+        autoplay: needsSafariFixes ? 0 : 1,
         loop: 1,
         playlist: VIDEO_ID,
         playsinline: 1,
@@ -136,14 +181,17 @@ function crearPlayer() {
       events: {
         onReady: (event) => {
           actualizar({ isReady: true });
+          if (needsSafariFixes && !wantsToPlay) return;
           try {
             event.target.playVideo();
           } catch {
             return;
           }
+          if (needsSafariFixes) programarVerificacionMusica();
         },
         onStateChange: (event) => {
           if (event.data === 1) {
+            ocultarBotonMusica();
             actualizar({ isPlaying: true, isUnavailable: false });
           } else if (event.data === 2) {
             actualizar({ isPlaying: false });
@@ -173,22 +221,28 @@ function establecerVisible(visible) {
 }
 
 function start() {
+  wantsToPlay = true;
   if (player) {
     try {
       player.playVideo();
     } catch {
       return;
     }
+    if (needsSafariFixes) programarVerificacionMusica();
     return;
   }
 
   if (window.YT?.Player) {
     crearPlayer();
+    if (needsSafariFixes) programarVerificacionMusica();
     return;
   }
 
   void loadYouTubeApi()
-    .then(crearPlayer)
+    .then(() => {
+      crearPlayer();
+      if (needsSafariFixes) programarVerificacionMusica();
+    })
     .catch(() => actualizar({ isUnavailable: true }));
 }
 
@@ -199,11 +253,15 @@ function toggle() {
   }
   try {
     if (state.isPlaying) {
+      wantsToPlay = false;
+      ocultarBotonMusica();
       player.pauseVideo();
       actualizar({ isPlaying: false });
     } else {
+      wantsToPlay = true;
       player.playVideo();
       actualizar({ isPlaying: true });
+      if (needsSafariFixes) programarVerificacionMusica();
     }
   } catch {
     start();
@@ -227,6 +285,12 @@ function toggleMute() {
 
 function pause() {
   if (!player) return;
+  wantsToPlay = false;
+  ocultarBotonMusica();
+  if (activationTimer !== null) {
+    window.clearTimeout(activationTimer);
+    activationTimer = null;
+  }
   try {
     player.pauseVideo();
     actualizar({ isPlaying: false });
@@ -240,9 +304,11 @@ function resume() {
     start();
     return;
   }
+  wantsToPlay = true;
   try {
     player.playVideo();
     actualizar({ isPlaying: true });
+    if (needsSafariFixes) programarVerificacionMusica();
   } catch {
     start();
   }
@@ -253,10 +319,12 @@ function reiniciar() {
     start();
     return;
   }
+  wantsToPlay = true;
   try {
     player.seekTo(0, true);
     player.playVideo();
     actualizar({ progress: 0, isPlaying: true });
+    if (needsSafariFixes) programarVerificacionMusica();
   } catch {
     start();
   }
@@ -264,6 +332,12 @@ function reiniciar() {
 
 function reset() {
   reanudarTrasVelasPendiente = false;
+  wantsToPlay = false;
+  ocultarBotonMusica();
+  if (activationTimer !== null) {
+    window.clearTimeout(activationTimer);
+    activationTimer = null;
+  }
   if (player) {
     try {
       player.pauseVideo();
@@ -299,7 +373,11 @@ function init() {
   mount.className = 'montaje-youtube';
   mount.setAttribute('aria-hidden', 'true');
   document.body.appendChild(mount);
-  void loadYouTubeApi().catch(() => {});
+  void loadYouTubeApi()
+    .then(() => {
+      if (needsSafariFixes && !player) crearPlayer();
+    })
+    .catch(() => {});
   window.addEventListener('pagehide', () => {
     if (progressTimer !== null) window.clearInterval(progressTimer);
     progressTimer = null;
