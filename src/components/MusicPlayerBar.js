@@ -25,12 +25,11 @@ export function crearBarraMusica(music) {
           <span class="reproductor__eq" aria-hidden="true">
             ${BARRAS.map((barra, indice) => `<span style="height:${barra.altura}px;--dur:${barra.duracion}s;--retraso:${(indice * 0.12).toFixed(2)}s"></span>`).join('')}
           </span>
-          <p class="reproductor__titulo">Canción Favorita</p>
+          <p class="reproductor__titulo">¡feliz cumpleaños!</p>
           ${ICONO_CORAZON}
         </div>
         <div class="reproductor__meta">
           <div class="reproductor__pista"><span class="reproductor__relleno"></span></div>
-          <span class="reproductor__artista">¡feliz cumpleaños!</span>
         </div>
       </div>
       <button class="reproductor__silencio" type="button" aria-label="Silenciar">

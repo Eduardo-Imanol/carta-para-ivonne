@@ -243,6 +243,20 @@ function resume() {
   }
 }
 
+function reiniciar() {
+  if (!player) {
+    start();
+    return;
+  }
+  try {
+    player.seekTo(0, true);
+    player.playVideo();
+    actualizar({ progress: 0, isPlaying: true });
+  } catch {
+    start();
+  }
+}
+
 function pausarParaMicrofono() {
   reanudarTrasVelasPendiente = state.isPlaying;
   if (reanudarTrasVelasPendiente) pause();
@@ -282,6 +296,7 @@ export const music = {
   toggleMute,
   pause,
   resume,
+  reiniciar,
   pausarParaMicrofono,
   reanudarTrasVelas,
 };

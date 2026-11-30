@@ -9,6 +9,86 @@ import { crearBarraMusica } from './src/components/MusicPlayerBar.js';
 music.init();
 document.body.appendChild(crearBarraMusica(music));
 
+function burstWish(cantidad = 28) {
+  const cont = document.createElement('div');
+  cont.className = 'pastel-burst';
+  cont.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < cantidad; i++) {
+    const p = document.createElement('span');
+    const a = (i / cantidad) * Math.PI * 2;
+    const r = 60 + Math.random() * 120;
+    p.style.setProperty('--dx', `${Math.cos(a) * r}px`);
+    p.style.setProperty('--dy', `${Math.sin(a) * r - 40}px`);
+    p.style.setProperty('--d', `${700 + Math.random() * 500}ms`);
+    cont.appendChild(p);
+  }
+  document.body.appendChild(cont);
+  setTimeout(() => cont.remove(), 1400);
+}
+
+function starShower(cantidad = 42) {
+  const cont = document.createElement('div');
+  cont.className = 'pastel-star-shower';
+  cont.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < cantidad; i++) {
+    const s = document.createElement('span');
+    s.style.left = `${Math.random() * 100}%`;
+    s.style.animationDelay = `${Math.random() * 900}ms`;
+    s.style.animationDuration = `${1800 + Math.random() * 1400}ms`;
+    s.style.setProperty('--s', `${4 + Math.random() * 7}px`);
+    cont.appendChild(s);
+  }
+  document.body.appendChild(cont);
+  setTimeout(() => cont.remove(), 3600);
+}
+
+function confetiExplosion(cantidad = 72) {
+  const cont = document.createElement('div');
+  cont.className = 'carta-confeti-burst';
+  cont.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < cantidad; i++) {
+    const pieza = document.createElement('span');
+    const angulo = Math.random() * Math.PI * 2;
+    const alcance = 80 + Math.random() * Math.min(340, window.innerWidth * 0.72);
+    pieza.style.setProperty('--dx', `${Math.cos(angulo) * alcance}px`);
+    pieza.style.setProperty('--dy', `${Math.sin(angulo) * alcance - 80}px`);
+    pieza.style.setProperty('--giro', `${Math.round(Math.random() * 900 - 450)}deg`);
+    pieza.style.setProperty('--d', `${900 + Math.random() * 700}ms`);
+    pieza.style.setProperty('--retraso', `${Math.round(Math.random() * 160)}ms`);
+    cont.appendChild(pieza);
+  }
+  document.body.appendChild(cont);
+  window.setTimeout(() => cont.remove(), 2200);
+}
+
+window.addEventListener('pastel:celebrar', () => {
+  burstWish(48);
+  starShower(64);
+  confetiExplosion();
+});
+
+let pastel = null;
+async function obtenerPastel() {
+  if (pastel) return pastel;
+  const { crearCakeBlowStage } = await import('./src/components/CakeBlowStage.js');
+  pastel = crearCakeBlowStage({
+    music,
+    onComplete: () => {
+      pantalla3.classList.add('is-completa');
+      window.dispatchEvent(new CustomEvent('pastel:completo'));
+    },
+  });
+  return pastel;
+}
+
+let carta = null;
+async function obtenerCarta() {
+  if (carta) return carta;
+  const { crearFinalLetterStage } = await import('./src/components/FinalLetterStage.js');
+  carta = crearFinalLetterStage();
+  return carta;
+}
+
 const canvas = document.querySelector('#scene');
 const respaldo = document.querySelector('#regalo-fallback');
 const boton = document.querySelector('#abrir-regalo');
@@ -22,10 +102,14 @@ const botonVolver = document.querySelector('#volver-recuerdos');
 const barraProgreso = document.querySelector('#progreso-recuerdos');
 const pantalla3 = document.querySelector('#pastel');
 const botonContinuar = document.querySelector('#continuar-sorpresa');
+const pantalla4 = document.querySelector('#carta-final');
+const aro = document.querySelector('#aro-transicion');
+const botonVolverCarta = document.querySelector('#volver-a-ver');
 const DURACION_FUNDIDO = 0.45;
+const temporizadoresTransicion = [];
+let volverAlRegalo = () => {};
 let galeriaPreparada = false;
 let musicaIniciada = false;
-let microfonoPreparado = false;
 
 function iniciarMusica() {
   if (musicaIniciada) return;
@@ -33,13 +117,7 @@ function iniciarMusica() {
   music.start();
 }
 
-function prepararMicrofono() {
-  if (microfonoPreparado) return;
-  microfonoPreparado = true;
-}
-
-function mostrarPantalla3() {
-  prepararMicrofono();
+async function mostrarPantalla3() {
   pantalla2.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla2.classList.remove('is-visible');
@@ -50,9 +128,79 @@ function mostrarPantalla3() {
     pantalla2.style.transitionDuration = '';
     pantalla3.style.transitionDuration = '';
   }, DURACION_FUNDIDO * 1000);
+  try {
+    const [stage, cartaStage] = await Promise.all([obtenerPastel(), obtenerCarta()]);
+    stage.preparar();
+    void cartaStage.preparar();
+  } catch (error) {
+    console.error('No se pudo iniciar el pastel:', error);
+  }
 }
 
 botonContinuar.addEventListener('click', mostrarPantalla3);
+
+function programarTransicion(funcion, demora) {
+  temporizadoresTransicion.push(window.setTimeout(funcion, demora));
+}
+
+function limpiarTransicion() {
+  for (const temporizador of temporizadoresTransicion) window.clearTimeout(temporizador);
+  temporizadoresTransicion.length = 0;
+  aro.classList.remove('is-activo');
+  destello.classList.remove('is-activo');
+}
+
+function animarAroYDestello() {
+  aro.classList.remove('is-activo');
+  destello.classList.remove('is-activo');
+  void aro.offsetWidth;
+  aro.classList.add('is-activo');
+  programarTransicion(() => destello.classList.add('is-activo'), 220);
+}
+
+function mostrarPantalla4() {
+  if (pantalla4.classList.contains('is-visible')) return;
+  document.body.classList.remove('en-pastel');
+  pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
+  pantalla4.style.transitionDuration = `${DURACION_FUNDIDO}s`;
+  pantalla3.classList.remove('is-visible');
+  pantalla3.setAttribute('aria-hidden', 'true');
+  pantalla4.scrollTop = 0;
+  pantalla4.classList.add('is-visible');
+  pantalla4.removeAttribute('aria-hidden');
+  animarAroYDestello();
+  starShower(56);
+  programarTransicion(() => {
+    pantalla3.style.transitionDuration = '';
+    pantalla4.style.transitionDuration = '';
+    try {
+      pastel?.reiniciar();
+    } catch (error) {
+      console.error('No se pudo liberar el pastel:', error);
+    }
+  }, DURACION_FUNDIDO * 1000);
+}
+
+window.addEventListener('pastel:completo', mostrarPantalla4);
+
+function volverAlInicio() {
+  limpiarTransicion();
+  pantalla4.classList.remove('is-visible');
+  pantalla4.setAttribute('aria-hidden', 'true');
+  pantalla4.scrollTop = 0;
+  pantalla3.classList.remove('is-visible');
+  pantalla3.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('en-pastel');
+  try {
+    pastel?.reiniciar();
+  } catch (error) {
+    console.error('No se pudo reiniciar el pastel:', error);
+  }
+  volverAlRegalo();
+  music.reiniciar();
+}
+
+botonVolverCarta?.addEventListener('click', volverAlInicio);
 
 function actualizarProgreso() {
   const recorrido = pantalla2.scrollHeight - pantalla2.clientHeight;
@@ -113,6 +261,7 @@ function activarRespaldo() {
 
   boton.addEventListener('click', abrir);
   botonVolver.addEventListener('click', volver);
+  volverAlRegalo = volver;
 }
 
 function prepararGaleria() {
@@ -570,6 +719,7 @@ async function iniciar() {
   }
 
   botonVolver.addEventListener('click', mostrarPantalla1);
+  volverAlRegalo = mostrarPantalla1;
 
   function abrir() {
     if (abierto) return;

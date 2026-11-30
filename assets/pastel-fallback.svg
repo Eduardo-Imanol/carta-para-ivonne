@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" role="img" aria-label="Pastel de cumpleaños">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#F3D9B8"/>
+      <stop offset="100%" stop-color="#CBB3D1"/>
+    </linearGradient>
+    <linearGradient id="icing" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7EC"/>
+      <stop offset="100%" stop-color="#FAF0E4"/>
+    </linearGradient>
+    <radialGradient id="flame" cx="50%" cy="60%" r="50%">
+      <stop offset="0%" stop-color="#FFFCF0"/>
+      <stop offset="45%" stop-color="#FFDD8C"/>
+      <stop offset="100%" stop-color="#F0AE4E"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="520" fill="url(#bg)"/>
+  <ellipse cx="300" cy="420" rx="235" ry="38" fill="#FFFFFF" opacity="0.95"/>
+  <ellipse cx="300" cy="416" rx="220" ry="28" fill="none" stroke="#E8C87A" stroke-width="6"/>
+  <path d="M110 250 C110 210,150 190,300 190 C450 190,490 210,490 250 L490 360 C490 395,450 415,300 415 C150 415,110 395,110 360 Z" fill="url(#icing)"/>
+  <path d="M120 255 C145 240,170 270,195 255 C220 240,245 270,270 255 C295 240,320 270,345 255 C370 240,395 270,420 255 C445 240,470 270,480 255" fill="none" stroke="#F7EFE3" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#F5C869" opacity="0.95">
+    <path d="M170 300 l10 18 18 2 -14 12 4 20 -18-10 -18 10 4-20 -14-12 18-2z" transform="scale(.55) translate(170 260)"/>
+    <path d="M170 300 l10 18 18 2 -14 12 4 20 -18-10 -18 10 4-20 -14-12 18-2z" transform="scale(.45) translate(690 360)"/>
+    <path d="M170 300 l10 18 18 2 -14 12 4 20 -18-10 -18 10 4-20 -14-12 18-2z" transform="scale(.5) translate(510 420)"/>
+  </g>
+  <g fill="#E8B4B8">
+    <circle cx="235" cy="225" r="16"/><circle cx="300" cy="218" r="17"/><circle cx="365" cy="225" r="16"/>
+  </g>
+  <g fill="#7FA07A" opacity="0.9">
+    <ellipse cx="260" cy="232" rx="14" ry="6" transform="rotate(-20 260 232)"/>
+    <ellipse cx="340" cy="232" rx="14" ry="6" transform="rotate(20 340 232)"/>
+  </g>
+  <g>
+    <g transform="translate(170,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(207,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(244,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(281,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(319,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(356,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(393,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+    <g transform="translate(430,120)"><rect x="-5" y="40" width="10" height="58" rx="4" fill="#D4AF37"/><ellipse cx="0" cy="28" rx="10" ry="15" fill="url(#flame)"/></g>
+  </g>
+</svg>
