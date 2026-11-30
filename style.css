@@ -572,6 +572,65 @@ body {
   transform-origin: left center;
 }
 
+.recuerdos-scroll-pista {
+  position: fixed;
+  bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.6rem));
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.85rem 0.3rem;
+  border: 1px solid rgba(201, 162, 39, 0.38);
+  border-radius: 999px;
+  background: rgba(255, 248, 240, 0.76);
+  box-shadow: 0 6px 20px rgba(120, 85, 60, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #5d4731;
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: 0.72rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.recuerdos-scroll-pista svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--dorado);
+  animation: scroll-pista-flecha 1.9s ease-in-out infinite;
+}
+
+.recuerdos-scroll-pista.is-oculto {
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
+}
+
+@keyframes scroll-pista-flecha {
+  0%, 100% {
+    transform: translateY(-2px);
+  }
+
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+.pantalla-recuerdos:not(.is-visible) .recuerdos-scroll-pista,
+.pantalla-recuerdos:not(.is-visible) .recuerdos-scroll-pista svg {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recuerdos-scroll-pista svg {
+    animation: none;
+  }
+}
+
 .recuerdos-contenido {
   position: relative;
   z-index: 1;
@@ -1463,7 +1522,9 @@ body.musica-activa .recuerdos-contenido {
   }
 
   .carta-efectos span,
-  .aro-transicion span {
+  .aro-transicion span,
+  .pantalla-carta::before,
+  .pantalla-carta.is-visible .carta-tarjeta {
     animation: none;
   }
 }
@@ -1578,8 +1639,9 @@ body.musica-activa .recuerdos-contenido {
   inset: 0;
   z-index: 7;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1602,6 +1664,32 @@ body.musica-activa .recuerdos-contenido {
   visibility: visible;
 }
 
+.pantalla-carta::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(249, 238, 221, 0.62) 0%, rgba(249, 238, 221, 0) 44%),
+    radial-gradient(circle at 86% 30%, rgba(232, 200, 122, 0.3) 0%, rgba(232, 200, 122, 0) 46%),
+    radial-gradient(circle at 20% 76%, rgba(217, 160, 140, 0.26) 0%, rgba(217, 160, 140, 0) 48%),
+    radial-gradient(circle at 82% 92%, rgba(203, 179, 209, 0.32) 0%, rgba(203, 179, 209, 0) 50%);
+  animation: carta-resplandor 22s ease-in-out infinite alternate;
+}
+
+@keyframes carta-resplandor {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
 .carta-efectos,
 .carta-efectos > div {
   position: absolute;
@@ -1611,6 +1699,7 @@ body.musica-activa .recuerdos-contenido {
 }
 
 .carta-efectos {
+  position: fixed;
   z-index: 0;
 }
 
@@ -1658,6 +1747,43 @@ body.musica-activa .recuerdos-contenido {
   }
 }
 
+.carta-efectos__serpentinas span {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: calc(var(--tam) * 1.8);
+  height: var(--tam);
+  border: 2px solid rgba(232, 200, 122, 0.58);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: carta-serpentina-flotar var(--dur) ease-in-out var(--retraso) infinite alternate;
+}
+
+.carta-efectos__serpentinas span::after {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: 55%;
+  width: calc(var(--tam) * 1.1);
+  height: calc(var(--tam) * 0.6);
+  border: 2px solid rgba(201, 162, 39, 0.4);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+}
+
+@keyframes carta-serpentina-flotar {
+  from {
+    transform: translate3d(0, 0, 0) rotate(var(--giro)) scale(0.95);
+  }
+
+  to {
+    transform: translate3d(var(--deriva, 14px), -1.8rem, 0) rotate(calc(var(--giro) + 24deg)) scale(1.08);
+  }
+}
+
 .carta-efectos__bokeh span {
   position: absolute;
   top: var(--y);
@@ -1670,7 +1796,7 @@ body.musica-activa .recuerdos-contenido {
     rgba(232, 200, 122, 0.68) 42%,
     rgba(217, 160, 140, 0.24) 72%,
     transparent 100%);
-  filter: blur(calc(var(--tam) * 0.12));
+  filter: blur(calc(var(--tam) * 0.16));
   opacity: var(--op);
   animation: carta-bokeh-flotar var(--dur) ease-in-out var(--retraso) infinite alternate;
 }
@@ -1728,10 +1854,10 @@ body.musica-activa .recuerdos-contenido {
 .carta-tarjeta {
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 400px;
+  flex: 0 0 auto;
+  width: min(400px, 100%);
   margin: 0 auto;
-  padding: clamp(1.5rem, 6vw, 2.25rem) clamp(1.25rem, 5.5vw, 2rem) clamp(1.5rem, 5vw, 2rem);
+  padding: clamp(1.35rem, 5vw, 2rem) clamp(1.25rem, 5.5vw, 2rem) clamp(1.5rem, 5vw, 2rem);
   border: 1px solid rgba(201, 162, 39, 0.5);
   border-radius: 28px;
   background: rgba(255, 248, 240, 0.88);
@@ -1741,16 +1867,74 @@ body.musica-activa .recuerdos-contenido {
     0 24px 60px rgba(120, 85, 60, 0.24),
     0 4px 14px rgba(183, 110, 121, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  isolation: isolate;
   text-align: center;
+}
+
+.pantalla-carta.is-visible .carta-tarjeta {
+  animation: carta-tarjeta-entrar 600ms cubic-bezier(.2, .8, .25, 1) both;
+}
+
+@keyframes carta-tarjeta-entrar {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.carta-tarjeta::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 62%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(232, 200, 122, 0.16) 22%,
+    rgba(255, 252, 244, 0.98) 50%,
+    rgba(232, 200, 122, 0.16) 78%,
+    transparent 100%);
+  filter: drop-shadow(0 0 5px rgba(232, 200, 122, 0.9));
+  animation: carta-brillo-borde 5.5s ease-in-out infinite;
+}
+
+@keyframes carta-brillo-borde {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translateX(-110%);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateX(165%);
+  }
 }
 
 .carta-tarjeta::after {
   content: "";
   position: absolute;
-  inset: 6px;
-  border: 1px solid rgba(201, 162, 39, 0.28);
+  inset: 7px;
+  z-index: 2;
   border-radius: 22px;
   pointer-events: none;
+  background:
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) left top / 26px 1px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) left top / 1px 26px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) right top / 26px 1px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) right top / 1px 26px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) left bottom / 26px 1px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) left bottom / 1px 26px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) right bottom / 26px 1px no-repeat,
+    linear-gradient(rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.55)) right bottom / 1px 26px no-repeat;
 }
 
 .carta-simbolos {
@@ -1762,14 +1946,18 @@ body.musica-activa .recuerdos-contenido {
 
 .carta-adorno {
   display: block;
-  width: min(190px, 72%);
+  width: min(176px, 70%);
   height: auto;
   margin: 0 auto;
   color: var(--dorado);
 }
 
+.carta-adorno--superior {
+  margin-bottom: 0.55rem;
+}
+
 .carta-titulo {
-  margin: clamp(0.85rem, 3vw, 1.2rem) 0;
+  margin: 0.25rem 0 0.2rem;
   color: #8A6D3B;
   font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   font-size: 28px;
@@ -1778,7 +1966,7 @@ body.musica-activa .recuerdos-contenido {
 }
 
 .carta-cuerpo {
-  margin-top: clamp(1rem, 4vw, 1.5rem);
+  margin-top: 0.15rem;
   color: #5C4033;
   font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   font-size: 16px;
@@ -1787,19 +1975,35 @@ body.musica-activa .recuerdos-contenido {
 }
 
 .carta-cuerpo p {
-  margin: 0 0 1.1em;
+  margin: 0 0 0.85em;
 }
 
 .carta-cuerpo p:last-child {
   margin-bottom: 0;
 }
 
+.carta-adorno-final {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: block;
+  width: min(132px, 48%);
+  height: auto;
+  margin: 1rem auto 0.35rem;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 4px rgba(232, 200, 122, 0.55));
+}
+
 .carta-acciones {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  margin-top: clamp(1.75rem, 5vw, 2.25rem);
+  width: min(400px, 100%);
+  margin: 0 auto;
 }
 
 .carta-acciones .accion {

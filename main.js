@@ -28,9 +28,7 @@ function actualizarGuiaPastel(conPermiso) {
   if (microFlotante) microFlotante.hidden = microPastelPermitido;
   const texto = soplaGuia?.querySelector('.sopla-guia__texto');
   if (texto) {
-    texto.textContent = microPastelPermitido
-      ? 'Sopla sostenido aquí'
-      : 'Toca cada vela para apagarla';
+    texto.textContent = 'Apaga todas las velas';
   }
 }
 
@@ -220,6 +218,7 @@ function iniciarMusica() {
 }
 
 async function mostrarPantalla3() {
+  detenerAutoScroll();
   pantalla2.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
   pantalla2.classList.remove('is-visible');
@@ -292,6 +291,7 @@ window.addEventListener('pastel:completo', mostrarPantalla4);
 
 function volverAlInicio() {
   limpiarTransicion();
+  detenerAutoScroll();
   pantalla4.classList.remove('is-visible');
   pantalla4.setAttribute('aria-hidden', 'true');
   pantalla4.scrollTop = 0;
@@ -337,6 +337,48 @@ function actualizarProgreso() {
 pantalla2.addEventListener('scroll', actualizarProgreso, { passive: true });
 window.addEventListener('resize', actualizarProgreso, { passive: true });
 
+const pistaScroll = document.querySelector('#pista-scroll');
+const eventosInteraccion = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+let autoScrollId = 0;
+let autoScrollTimer = 0;
+
+function detenerAutoScroll() {
+  window.clearTimeout(autoScrollTimer);
+  autoScrollTimer = 0;
+  if (autoScrollId) window.cancelAnimationFrame(autoScrollId);
+  autoScrollId = 0;
+  pistaScroll?.classList.add('is-oculto');
+  for (const evento of eventosInteraccion) pantalla2.removeEventListener(evento, detenerAutoScroll);
+}
+
+function iniciarAutoScroll() {
+  detenerAutoScroll();
+  if (reduceMovimiento || pantalla2.scrollHeight <= pantalla2.clientHeight + 8) return;
+  pistaScroll?.classList.remove('is-oculto');
+  for (const evento of eventosInteraccion) {
+    pantalla2.addEventListener(evento, detenerAutoScroll, { passive: true });
+  }
+  autoScrollTimer = window.setTimeout(() => {
+    const inicio = performance.now();
+    let ultimo = inicio;
+    let posicion = pantalla2.scrollTop;
+    const paso = (ahora) => {
+      const delta = Math.min((ahora - ultimo) / 1000, 0.05);
+      ultimo = ahora;
+      posicion += 38 * delta;
+      pantalla2.scrollTop = posicion;
+      actualizarProgreso();
+      const recorrido = pantalla2.scrollHeight - pantalla2.clientHeight;
+      if (ahora - inicio >= 8500 || pantalla2.scrollTop >= recorrido - 1) {
+        detenerAutoScroll();
+        return;
+      }
+      autoScrollId = window.requestAnimationFrame(paso);
+    };
+    autoScrollId = window.requestAnimationFrame(paso);
+  }, 850);
+}
+
 function mostrarPantalla2() {
   pantalla2.scrollTop = 0;
   if (!galeriaPreparada) prepararGaleria();
@@ -346,9 +388,11 @@ function mostrarPantalla2() {
   escena.classList.add('is-oculta');
   escena.setAttribute('aria-hidden', 'true');
   actualizarProgreso();
+  iniciarAutoScroll();
 }
 
 function ocultarPantalla2() {
+  detenerAutoScroll();
   music.establecerVisible(false);
   pantalla2.classList.remove('is-visible');
   pantalla2.setAttribute('aria-hidden', 'true');

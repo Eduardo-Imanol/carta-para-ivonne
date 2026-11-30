@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -12,8 +13,8 @@ import { getMicPermission, releaseMicrophone, useBlowDetector } from '../hooks/u
 const CANDLE_COUNT = 8;
 const FLAME_W = 20 / 320;
 const FLAME_H = 30 / 320;
-const HALO_SIZE = 40 / 320;
-const TEX_SIZE = 64;
+const HALO_SIZE = 30 / 320;
+const TEX_SIZE = 512;
 const DEG = Math.PI / 180;
 
 function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
@@ -29,32 +30,29 @@ function makeRadialTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,197,98
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
   return t;
 }
 
-function makeFlameTexture(core, mid, outer) {
+function makeHaloTexture() {
+  return makeRadialTexture('rgba(255,197,98,0.35)', 'rgba(255,197,98,0.16)', 'rgba(255,197,98,0)');
+}
+
+function makeFlameTexture() {
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 192;
+  c.width = 64; c.height = 96;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 128, 192);
-  function draw(fill, sx, sy, yOff) {
-    ctx.save();
-    ctx.translate(64, 150 + yOff);
-    ctx.scale(sx, sy);
-    ctx.beginPath();
-    ctx.moveTo(0, -120);
-    ctx.bezierCurveTo(44, -70, 54, -18, 0, 24);
-    ctx.bezierCurveTo(-54, -18, -44, -70, 0, -120);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.restore();
-  }
-  draw(outer, 1, 1, 0);
-  draw(mid, 0.72, 0.78, -4);
-  draw(core, 0.42, 0.52, -10);
+  ctx.clearRect(0, 0, 64, 96);
+  ctx.beginPath();
+  ctx.moveTo(32, 6);
+  ctx.bezierCurveTo(47, 30, 55, 56, 32, 90);
+  ctx.bezierCurveTo(9, 56, 17, 30, 32, 6);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
   const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
   return t;
 }
@@ -95,17 +93,56 @@ function muestrearTextura(textura) {
   return ctx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
 }
 
-function categoriaTriangulo(cx, cy, cz, u, v, metalico) {
+function marcarPartesOcultas(posicion, indices) {
+  const n = posicion.count;
+  const padre = new Int32Array(n);
+  for (let i = 0; i < n; i++) padre[i] = i;
+  const raizDe = (i) => {
+    while (padre[i] !== i) { padre[i] = padre[padre[i]]; i = padre[i]; }
+    return i;
+  };
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = raizDe(indices[i]);
+    const b = raizDe(indices[i + 1]);
+    const c = raizDe(indices[i + 2]);
+    if (a !== b) padre[b] = a;
+    if (a !== c) padre[c] = a;
+  }
+  const stats = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = raizDe(i);
+    let s = stats.get(r);
+    if (!s) { s = { n: 0, minY: Infinity, maxY: -Infinity, sx: 0, sz: 0 }; stats.set(r, s); }
+    s.n += 1;
+    const y = posicion.getY(i);
+    s.minY = Math.min(s.minY, y);
+    s.maxY = Math.max(s.maxY, y);
+    s.sx += posicion.getX(i);
+    s.sz += posicion.getZ(i);
+  }
+  const ocultas = new Set();
+  for (const [r, s] of stats) {
+    const radio = Math.hypot(s.sx / s.n, s.sz / s.n);
+    if (s.maxY > 1.04 && radio > 0.4 && s.maxY - s.minY > 0.15) ocultas.add(r);
+  }
+  const oculto = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (ocultas.has(raizDe(i))) oculto[i] = 1;
+  return oculto;
+}
+
+function categoriaTriangulo(cx, cy, cz, u, v, metalico, oculto, a, b, c) {
+  if (oculto[a] || oculto[b] || oculto[c]) return -1;
   const radio = Math.hypot(cx, cz);
-  if (cy > 0.98 && radio > 0.45) return -1;
+  if (cy > 1.02 && radio > 0.4) return -1;
   if (metalico) {
     const x = Math.min(TEX_SIZE - 1, Math.max(0, Math.round(u * TEX_SIZE - 0.5)));
     const y = Math.min(TEX_SIZE - 1, Math.max(0, Math.round(v * TEX_SIZE - 0.5)));
-    if (metalico[(y * TEX_SIZE + x) * 4 + 2] > 120) return 2;
+    if (metalico[(y * TEX_SIZE + x) * 4 + 2] > 140) return 2;
   }
-  if (cy < 0.08 && radio > 0.84) return 2;
-  if (cy >= 0.8 && cy < 1 && radio >= 0.45) return 1;
-  if (cy >= 0.1 && cy < 0.8 && radio >= 0.83) return 1;
+  if (cy < 0.06) return radio > 0.93 ? 2 : 3;
+  if (cy > 0.9 && radio < 0.4) return 2;
+  if (cy >= 0.82 && radio >= 0.4) return 1;
+  if (cy >= 0.1 && cy < 0.82 && radio >= 0.84) return 1;
   return 0;
 }
 
@@ -121,9 +158,10 @@ function prepararPastel(gltf) {
   });
 
   const materiales = [
-    new THREE.MeshPhysicalMaterial({ color: '#FAF0E4', roughness: 0.45, clearcoat: 0.15, normalMap }),
-    new THREE.MeshPhysicalMaterial({ color: '#E8B4B8', roughness: 0.5, clearcoat: 0.1, normalMap }),
-    new THREE.MeshPhysicalMaterial({ color: '#F5C869', roughness: 0.18, metalness: 0.95, normalMap }),
+    new THREE.MeshPhysicalMaterial({ color: '#FAF0E4', roughness: 0.45, clearcoat: 0.15, normalMap, envMapIntensity: 0.55 }),
+    new THREE.MeshPhysicalMaterial({ color: '#E8B4B8', roughness: 0.5, clearcoat: 0.1, normalMap, envMapIntensity: 0.55 }),
+    new THREE.MeshPhysicalMaterial({ color: '#F5C869', roughness: 0.18, metalness: 0.95, normalMap, envMapIntensity: 1.6 }),
+    new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', roughness: 0.28, clearcoat: 0.2, normalMap, envMapIntensity: 0.5 }),
   ];
 
   raiz.traverse((obj) => {
@@ -133,8 +171,9 @@ function prepararPastel(gltf) {
     const uv = geo.attributes.uv;
     const indices = geo.index?.array;
     if (!posicion || !indices) return;
+    const oculto = marcarPartesOcultas(posicion, indices);
 
-    const grupos = [[], [], []];
+    const grupos = [[], [], [], []];
     for (let i = 0; i < indices.length; i += 3) {
       const a = indices[i];
       const b = indices[i + 1];
@@ -144,7 +183,7 @@ function prepararPastel(gltf) {
       const cz = (posicion.getZ(a) + posicion.getZ(b) + posicion.getZ(c)) / 3;
       const u = uv ? (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3 : 0;
       const v = uv ? (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3 : 0;
-      const categoria = categoriaTriangulo(cx, cy, cz, u, v, metalico);
+      const categoria = categoriaTriangulo(cx, cy, cz, u, v, metalico, oculto, a, b, c);
       if (categoria >= 0) grupos[categoria].push(a, b, c);
     }
 
@@ -202,10 +241,8 @@ function Flame({ index, lit, top }) {
   const coreMat = useRef();
   const state = useRef({ t: index * 0.37, out: 0, dead: false });
   const textures = useMemo(() => ({
-    halo: makeRadialTexture('rgba(255,245,210,0.95)', 'rgba(255,197,98,0.55)', 'rgba(255,197,98,0)'),
-    outer: makeFlameTexture('rgba(255,252,240,0)', 'rgba(255,221,140,0)', '#F0AE4E'),
-    mid: makeFlameTexture('rgba(255,252,240,0)', '#FFDD8C', 'rgba(240,174,78,0)'),
-    core: makeFlameTexture('#FFFCF0', 'rgba(255,252,240,0)', 'rgba(255,221,140,0)'),
+    halo: makeHaloTexture(),
+    llama: makeFlameTexture(),
   }), []);
 
   useEffect(() => () => { Object.values(textures).forEach((t) => t.dispose()); }, [textures]);
@@ -228,29 +265,27 @@ function Flame({ index, lit, top }) {
       group.current.rotation.z = rot * fade;
       group.current.scale.set(1, sy * (1 - outP * 0.55), 1);
     }
-    const op = 0.95 * fade;
+    const op = fade;
     if (outerMat.current) outerMat.current.opacity = op;
     if (midMat.current) midMat.current.opacity = op;
     if (coreMat.current) coreMat.current.opacity = op;
-    if (haloMat.current) haloMat.current.opacity = 0.65 * fade * flicker;
-    if (light.current) light.current.intensity = 0.5 * fade * flicker;
+    if (haloMat.current) haloMat.current.opacity = fade * flicker;
+    if (light.current) light.current.intensity = 0.35 * fade * flicker;
     if (outP >= 1) { s.dead = true; if (group.current) group.current.visible = false; }
   });
 
+  const capa = (color, escala, z, ref) => h('sprite', { scale: [escala[0], escala[1], 1], position: [0, FLAME_H * 0.42, z] },
+    h('spriteMaterial', { ref, map: textures.llama, color, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })
+  );
+
   return h('group', { ref: group, position: [top.x, top.y + 0.018, top.z] },
-    h('sprite', { scale: [HALO_SIZE, HALO_SIZE, 1], position: [0, FLAME_H * 0.35, 0] },
-      h('spriteMaterial', { ref: haloMat, map: textures.halo, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending })
+    h('sprite', { scale: [HALO_SIZE, HALO_SIZE, 1], position: [0, FLAME_H * 0.4, 0] },
+      h('spriteMaterial', { ref: haloMat, map: textures.halo, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })
     ),
-    h('sprite', { scale: [FLAME_W, FLAME_H, 1], position: [0, FLAME_H * 0.45, 0] },
-      h('spriteMaterial', { ref: outerMat, map: textures.outer, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })
-    ),
-    h('sprite', { scale: [FLAME_W * 0.86, FLAME_H * 0.86, 1], position: [0, FLAME_H * 0.43, 0.001] },
-      h('spriteMaterial', { ref: midMat, map: textures.mid, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })
-    ),
-    h('sprite', { scale: [FLAME_W * 0.58, FLAME_H * 0.58, 1], position: [0, FLAME_H * 0.4, 0.002] },
-      h('spriteMaterial', { ref: coreMat, map: textures.core, transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending })
-    ),
-    h('pointLight', { ref: light, color: '#FFBE6B', intensity: 0.5, distance: 1.2, decay: 2, position: [0, FLAME_H * 0.5, 0] })
+    capa('#F0AE4E', [FLAME_W, FLAME_H], 0, outerMat),
+    capa('#FFDD8C', [FLAME_W * 0.68, FLAME_H * 0.72], 0.001, midMat),
+    capa('#FFFCF0', [FLAME_W * 0.36, FLAME_H * 0.42], 0.002, coreMat),
+    h('pointLight', { ref: light, color: '#FFBE6B', intensity: 0.35, distance: 0.9, decay: 2, position: [0, FLAME_H * 0.5, 0] })
   );
 }
 
@@ -335,18 +370,29 @@ function CandleInteraction({ tops, lit, onExtinguish }) {
   return h('group', null, zones.map((z, i) => h('primitive', { key: i, object: z })));
 }
 
+function CakeEnvironment() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const entorno = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = entorno.texture;
+    scene.environmentIntensity = 0.35;
+    return () => {
+      scene.environment = null;
+      entorno.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
 function BloomComposer() {
   const { gl, scene, camera, size } = useThree();
   const composer = useRef(null);
 
   useEffect(() => {
     const c = new EffectComposer(gl);
-    const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.6, 0.85, 0.85);
-    bloom.compositeMaterial.fragmentShader = bloom.compositeMaterial.fragmentShader.replace(
-      'gl_FragColor = vec4( bloom, bloomAlpha );',
-      'gl_FragColor = vec4( bloom, 0.0 );'
-    );
-    bloom.compositeMaterial.needsUpdate = true;
+    const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.45, 0.7, 0.9);
     const salida = new OutputPass();
     c.addPass(new RenderPass(scene, camera, null, 0x000000, 0));
     c.addPass(bloom);
@@ -419,8 +465,9 @@ function Scene({ lit, onExtinguish, onReady, onError }) {
   const allOut = lit.length > 0 && lit.every((v) => !v);
 
   return h('group', null,
-    h('ambientLight', { intensity: 0.35, color: '#FFF1DD' }),
-    h('directionalLight', { position: [0, 3.5, 6], intensity: 0.5, color: '#FFF3DC' }),
+    h(CakeEnvironment),
+    h('ambientLight', { intensity: 0.4, color: '#FFF1DD' }),
+    h('directionalLight', { position: [0, 3.5, 6], intensity: 0.45, color: '#FFF3DC' }),
     h(CanvasErrorBoundary, { onError: (e) => { onError?.(e); window.dispatchEvent(new CustomEvent('pastel:error',{detail:e})); } },
       h(Suspense, { fallback: null },
       h(CakeModel, { onReady: handleReady }),
@@ -444,14 +491,14 @@ class CanvasErrorBoundary extends React.Component {
 function CakeCanvas({ lit, onExtinguish, onReady, onError }) {
   return h(CanvasErrorBoundary, { onError },
     h(Canvas, {
-      dpr: [1, 2],
+      dpr: [1, window.innerWidth <= 768 ? 1.5 : 2],
       camera: { fov: 42, near: 0.1, far: 100, position: [0, 0.8, 4.8] },
       gl: { antialias: true, alpha: true, powerPreference: 'high-performance' },
       style: { width: '100%', height: '100%', display: 'block', touchAction: 'none' },
       onCreated: ({ gl }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.85;
+        gl.toneMappingExposure = 0.8;
         gl.setClearColor(0x000000, 0);
       },
     },
@@ -459,10 +506,8 @@ function CakeCanvas({ lit, onExtinguish, onReady, onError }) {
   ));
 }
 
-function Overlay({ status, onStart, allOut, micBlocked }) {
-  const sinMicro = status === 'denied' || status === 'unsupported'
-    || micBlocked === 'denied' || micBlocked === 'unsupported';
-  const statusText = sinMicro ? 'Toca cada vela para apagarla' : 'Sopla las velas o tócalas';
+function Overlay({ status, onStart, allOut }) {
+  const statusText = 'Apaga todas las velas';
 
   return h('button', {
     className: `pastel-pill backdrop-blur-md border-t border-white/80 border-x border-b border-amber-200/50 ${status === 'listening' ? 'is-escuchando' : ''} ${status === 'calibrating' ? 'is-pidiendo' : ''} ${status === 'denied' || status === 'unsupported' ? 'is-sin-micro' : ''} ${allOut ? 'is-listo' : ''}`.trim(),
@@ -597,12 +642,11 @@ function CakeStageApp({ music, onComplete, onError, onReady }) {
     if (musicPausedRef.current) { musicPausedRef.current = false; music.resume(); }
   }, [music]);
 
-  const micPerm = getMicPermission();
   return h('div', { className: 'pastel-stage-r3f' },
     h('div', { className: 'pastel-canvas-wrap' },
       h(CakeCanvas, { lit, onExtinguish: extinguish, onReady, onError: onCanvasError })
     ),
-    h(Overlay, { status, onStart: beginListening, allOut, micBlocked: micPerm })
+    h(Overlay, { status, onStart: beginListening, allOut })
   );
 }
 

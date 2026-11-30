@@ -86,6 +86,13 @@
         </div>
         <div class="barra-progreso" aria-hidden="true"><span class="barra-progreso__relleno" id="progreso-recuerdos"></span></div>
       </header>
+      <div class="recuerdos-scroll-pista" id="pista-scroll" aria-hidden="true">
+        <span>Desliza para ver más</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v13" />
+          <path d="m6.5 12.5 5.5 5.5 5.5-5.5" />
+        </svg>
+      </div>
       <div class="recuerdos-contenido">
         <div class="galeria">
           <span class="linea-central" aria-hidden="true"></span>
@@ -181,7 +188,7 @@
         <span>Activar micrófono</span>
       </button>
       <div class="sopla-guia" id="sopla-guia" aria-hidden="true">
-        <span class="sopla-guia__texto">Sopla sostenido aquí</span>
+        <span class="sopla-guia__texto">Apaga todas las velas</span>
         <svg class="sopla-guia__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 4v15" />
           <path d="m6 13 6 6 6-6" />
@@ -198,6 +205,18 @@
             <path d="M100 4.6c1.9 0 3.2 1.6 3.2 3.3 0 1-.6 1.8-1.4 2.4.8.6 1.4 1.4 1.4 2.4 0 1.7-1.3 3.3-3.2 3.3s-3.2-1.6-3.2-3.3c0-1 .6-1.8 1.4-2.4-.8-.6-1.4-1.4-1.4-2.4 0-1.7 1.3-3.3 3.2-3.3Z" fill="rgba(232, 200, 122, 0.42)" />
           </g>
           <circle cx="100" cy="10" r="1.7" fill="#C9A227" />
+        </symbol>
+        <symbol id="adorno-corazon-carta" viewBox="0 0 160 26">
+          <g fill="none" stroke="#C9A227" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
+            <path d="M4 16h46M110 16h46" />
+            <path d="M80 15.8c-8.2-6-12.4-10-12.4-14a6 6 0 0 1 12.4-1.9 6 6 0 0 1 12.4 1.9c0 4-4.2 8-12.4 14Z" fill="rgba(217, 160, 140, 0.16)" />
+            <path d="M64 7.5c3.6-2.2 7.3-2.2 10.2 0M96 7.5c-3.6-2.2-7.3-2.2-10.2 0" />
+            <path d="M58 3.2c1.7-1.6 3.8-1.6 5.2 0-1.4 1.6-3.5 1.6-5.2 0Z" fill="rgba(232, 200, 122, 0.3)" />
+            <path d="M102 3.2c-1.7-1.6-3.8-1.6-5.2 0 1.4 1.6 3.5 1.6 5.2 0Z" fill="rgba(232, 200, 122, 0.3)" />
+          </g>
+          <circle cx="80" cy="5.4" r="1.5" fill="#C9A227" />
+          <circle cx="112" cy="16" r="1.3" fill="#C9A227" />
+          <circle cx="48" cy="16" r="1.3" fill="#C9A227" />
         </symbol>
       </svg>
       <div class="carta-efectos" aria-hidden="true">
@@ -219,6 +238,14 @@
           <span style="--x: 73%; --tam: 5px; --dur: 26s; --retraso: -15s; --deriva: 10px;"></span>
           <span style="--x: 98%; --tam: 4px; --dur: 18s; --retraso: -1s; --deriva: -16px;"></span>
         </div>
+        <div class="carta-efectos__serpentinas">
+          <span style="--x: 2%; --y: 14%; --tam: 34px; --giro: -24deg; --dur: 17s; --retraso: -3s; --deriva: 16px;"></span>
+          <span style="--x: 87%; --y: 8%; --tam: 42px; --giro: 32deg; --dur: 21s; --retraso: -9s; --deriva: -18px;"></span>
+          <span style="--x: 12%; --y: 46%; --tam: 28px; --giro: 18deg; --dur: 19s; --retraso: -14s; --deriva: 20px;"></span>
+          <span style="--x: 78%; --y: 62%; --tam: 38px; --giro: -38deg; --dur: 23s; --retraso: -5s; --deriva: -14px;"></span>
+          <span style="--x: 40%; --y: 88%; --tam: 30px; --giro: 26deg; --dur: 18s; --retraso: -11s; --deriva: 12px;"></span>
+          <span style="--x: 65%; --y: 32%; --tam: 26px; --giro: -16deg; --dur: 22s; --retraso: -7s; --deriva: -20px;"></span>
+        </div>
         <div class="carta-efectos__bokeh">
           <span style="--x: 8%; --y: 12%; --tam: 92px; --op: 0.2; --dur: 19s; --retraso: -3s;"></span>
           <span style="--x: 26%; --y: 28%; --tam: 58px; --op: 0.24; --dur: 23s; --retraso: -11s;"></span>
@@ -232,6 +259,8 @@
           <span style="--x: 76%; --y: 88%; --tam: 70px; --op: 0.24; --dur: 22s; --retraso: -19s;"></span>
           <span style="--x: 92%; --y: 72%; --tam: 44px; --op: 0.27; --dur: 18s; --retraso: -4s;"></span>
           <span style="--x: 4%; --y: 92%; --tam: 62px; --op: 0.19; --dur: 26s; --retraso: -14s;"></span>
+          <span style="--x: 56%; --y: -4%; --tam: 138px; --op: 0.12; --dur: 31s; --retraso: -6s;"></span>
+          <span style="--x: -8%; --y: 74%; --tam: 152px; --op: 0.1; --dur: 34s; --retraso: -19s;"></span>
         </div>
         <div class="carta-efectos__destellos">
           <span style="--x: 10%; --y: 15%; --tam: 16px; --dur: 4.2s; --retraso: -1.1s;"></span>
@@ -247,15 +276,16 @@
         </div>
       </div>
       <article class="carta-tarjeta">
-        <svg class="carta-adorno" aria-hidden="true"><use href="#adorno-carta" /></svg>
+        <svg class="carta-adorno carta-adorno--superior" aria-hidden="true"><use href="#adorno-carta" /></svg>
         <h2 class="carta-titulo">Para mi hija, en tu cumpleaños</h2>
         <svg class="carta-adorno" aria-hidden="true"><use href="#adorno-carta" /></svg>
         <div class="carta-cuerpo" id="carta-cuerpo"></div>
-        <div class="carta-acciones">
-          <a class="accion accion--whatsapp" id="gracias-mama" href="https://wa.me/525521330313?text=gracias%20mam%C3%A1" target="_blank" rel="noopener noreferrer">gracias mamá</a>
-          <button class="accion accion--volver" id="volver-a-ver" type="button">volver a ver</button>
-        </div>
       </article>
+      <svg class="carta-adorno-final" aria-hidden="true"><use href="#adorno-corazon-carta" /></svg>
+      <div class="carta-acciones">
+        <a class="accion accion--whatsapp" id="gracias-mama" href="https://wa.me/525521330313?text=gracias%20mam%C3%A1" target="_blank" rel="noopener noreferrer">gracias mamá</a>
+        <button class="accion accion--volver" id="volver-a-ver" type="button">volver a ver</button>
+      </div>
     </section>
     <script type="module" src="./main.js"></script>
   </body>
