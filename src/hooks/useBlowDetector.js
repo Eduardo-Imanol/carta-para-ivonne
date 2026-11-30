@@ -94,7 +94,12 @@ const closeContext = (context) => {
 };
 
 export function getMicPermission() {
-  return permissionState;
+  if (permissionState !== 'unknown') return permissionState;
+  try {
+    return window.sessionStorage?.getItem('mic-permiso') || permissionState;
+  } catch {
+    return permissionState;
+  }
 }
 
 export function armMicrophone() {
@@ -105,6 +110,18 @@ export function armMicrophone() {
 export function releaseMicrophone() {
   releaseStream();
   closeContext(sharedCtx);
+}
+
+export function resetMicrophone() {
+  releaseMicrophone();
+  permissionState = 'unknown';
+  pending = null;
+  lastMetrics = null;
+  try {
+    window.sessionStorage?.removeItem('mic-permiso');
+  } catch {
+    return;
+  }
 }
 
 if (typeof window !== 'undefined') {

@@ -9,6 +9,85 @@ import { crearBarraMusica } from './src/components/MusicPlayerBar.js';
 music.init();
 document.body.appendChild(crearBarraMusica(music));
 
+const cargaRegalo = document.querySelector('#carga-regalo');
+const cargaPastel = document.querySelector('#carga-pastel');
+const microPermiso = document.querySelector('#micro-permiso');
+const soplaGuia = document.querySelector('#sopla-guia');
+let microPastelPermitido = false;
+
+try {
+  microPastelPermitido = window.sessionStorage.getItem('mic-permiso') === 'granted';
+} catch {
+  microPastelPermitido = false;
+}
+
+function actualizarGuiaPastel(conPermiso) {
+  microPastelPermitido = Boolean(conPermiso);
+  soplaGuia?.classList.toggle('is-tacto', !microPastelPermitido);
+  const texto = soplaGuia?.querySelector('.sopla-guia__texto');
+  if (texto) {
+    texto.textContent = microPastelPermitido
+      ? 'Sopla sostenido aquí'
+      : 'Toca cada vela para apagarla';
+  }
+}
+
+actualizarGuiaPastel(microPastelPermitido);
+
+function mostrarCarga(elemento) {
+  elemento?.classList.add('is-visible');
+}
+
+function ocultarCarga(elemento) {
+  elemento?.classList.remove('is-visible');
+}
+
+async function pedirMicrofono() {
+  if (!navigator.mediaDevices?.getUserMedia || !(window.AudioContext || window.webkitAudioContext)) {
+    if (microPermiso) microPermiso.textContent = 'Toca las velas si no usas micrófono';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
+    stream.getTracks().forEach((pista) => pista.stop());
+    try {
+      window.sessionStorage.setItem('mic-permiso', 'granted');
+    } catch {
+      return;
+    }
+    if (microPermiso) {
+      microPermiso.textContent = 'Micrófono listo para la sorpresa';
+      microPermiso.classList.add('is-listo');
+    }
+    actualizarGuiaPastel(true);
+  } catch {
+    if (microPermiso) {
+      microPermiso.textContent = 'Activa tu micrófono, será para una sorpresa adelante';
+      microPermiso.classList.remove('is-listo');
+    }
+    let yaPermitido = false;
+    try {
+      yaPermitido = window.sessionStorage.getItem('mic-permiso') === 'granted';
+    } catch {
+      yaPermitido = false;
+    }
+    actualizarGuiaPastel(yaPermitido);
+  }
+}
+
+microPermiso?.addEventListener('click', () => {
+  if (microPermiso.classList.contains('is-listo')) return;
+  void pedirMicrofono();
+});
+
+void pedirMicrofono();
+
 function burstWish(cantidad = 28) {
   const cont = document.createElement('div');
   cont.className = 'pastel-burst';
@@ -65,6 +144,17 @@ window.addEventListener('pastel:celebrar', () => {
   burstWish(48);
   starShower(64);
   confetiExplosion();
+  soplaGuia?.classList.add('is-oculto');
+});
+
+window.addEventListener('pastel:error', () => ocultarCarga(cargaPastel));
+
+window.addEventListener('pastel:micro-listo', () => {
+  actualizarGuiaPastel(true);
+});
+
+window.addEventListener('pastel:micro-denegado', () => {
+  actualizarGuiaPastel(false);
 });
 
 let pastel = null;
@@ -73,6 +163,11 @@ async function obtenerPastel() {
   const { crearCakeBlowStage } = await import('./src/components/CakeBlowStage.js');
   pastel = crearCakeBlowStage({
     music,
+    onReady: () => {
+      ocultarCarga(cargaPastel);
+      actualizarGuiaPastel(microPastelPermitido);
+      soplaGuia?.classList.remove('is-oculto');
+    },
     onComplete: () => {
       pantalla3.classList.add('is-completa');
       window.dispatchEvent(new CustomEvent('pastel:completo'));
@@ -124,6 +219,10 @@ async function mostrarPantalla3() {
   pantalla2.setAttribute('aria-hidden', 'true');
   pantalla3.classList.add('is-visible');
   pantalla3.removeAttribute('aria-hidden');
+  music.establecerVisible(false);
+  soplaGuia?.classList.add('is-oculto');
+  actualizarGuiaPastel(microPastelPermitido);
+  mostrarCarga(cargaPastel);
   window.setTimeout(() => {
     pantalla2.style.transitionDuration = '';
     pantalla3.style.transitionDuration = '';
@@ -134,6 +233,7 @@ async function mostrarPantalla3() {
     void cartaStage.preparar();
   } catch (error) {
     console.error('No se pudo iniciar el pastel:', error);
+    ocultarCarga(cargaPastel);
   }
 }
 
@@ -188,16 +288,35 @@ function volverAlInicio() {
   pantalla4.classList.remove('is-visible');
   pantalla4.setAttribute('aria-hidden', 'true');
   pantalla4.scrollTop = 0;
-  pantalla3.classList.remove('is-visible');
+  pantalla3.classList.remove('is-visible', 'is-completa');
   pantalla3.setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('en-pastel');
+  pantalla2.scrollTop = 0;
+  pantalla2.style.transitionDuration = '';
+  pantalla3.style.transitionDuration = '';
+  pantalla4.style.transitionDuration = '';
+  barraProgreso.style.transform = 'scaleX(0)';
+  recuerdos.forEach((recuerdo) => recuerdo.classList.remove('is-visible'));
+  galeriaPreparada = false;
+  musicaIniciada = false;
+  soplaGuia?.classList.add('is-oculto');
+  actualizarGuiaPastel(false);
+  ocultarCarga(cargaPastel);
+  document.body.classList.remove('en-pastel', 'musica-activa');
   try {
     pastel?.reiniciar();
   } catch (error) {
     console.error('No se pudo reiniciar el pastel:', error);
   }
+  try {
+    carta?.reiniciar();
+  } catch (error) {
+    console.error('No se pudo reiniciar la carta:', error);
+  }
   volverAlRegalo();
-  music.reiniciar();
+  music.reset();
+  void import('./src/hooks/useBlowDetector.js')
+    .then(({ resetMicrophone }) => resetMicrophone())
+    .finally(() => void pedirMicrofono());
 }
 
 botonVolverCarta?.addEventListener('click', volverAlInicio);
@@ -214,6 +333,7 @@ window.addEventListener('resize', actualizarProgreso, { passive: true });
 function mostrarPantalla2() {
   pantalla2.scrollTop = 0;
   if (!galeriaPreparada) prepararGaleria();
+  music.establecerVisible(true);
   pantalla2.classList.add('is-visible');
   pantalla2.removeAttribute('aria-hidden');
   escena.classList.add('is-oculta');
@@ -222,6 +342,7 @@ function mostrarPantalla2() {
 }
 
 function ocultarPantalla2() {
+  music.establecerVisible(false);
   pantalla2.classList.remove('is-visible');
   pantalla2.setAttribute('aria-hidden', 'true');
   escena.classList.remove('is-oculta');
@@ -286,6 +407,8 @@ function mostrarRespaldo(error) {
   canvas.style.display = 'none';
   respaldo.classList.add('is-visible');
   boton.textContent = 'Ver tu regalo';
+  boton.disabled = false;
+  ocultarCarga(cargaRegalo);
 }
 
 function liberar(raiz) {
@@ -681,6 +804,8 @@ async function iniciar() {
     scene.add(modelo);
     escalaModelo = encuadrar(modelo, camara, controles);
     efectos = crearEfectos(scene, camara, escalaModelo, esMovil);
+    boton.disabled = false;
+    ocultarCarga(cargaRegalo);
   } catch (error) {
     mostrarRespaldo(error);
     sinModelo = true;

@@ -55,6 +55,7 @@ const state = {
   isMuted: false,
   isReady: false,
   isUnavailable: false,
+  isVisible: false,
   progress: 0,
 };
 
@@ -167,6 +168,10 @@ function crearPlayer() {
   }
 }
 
+function establecerVisible(visible) {
+  actualizar({ isVisible: Boolean(visible) });
+}
+
 function start() {
   if (player) {
     try {
@@ -257,6 +262,26 @@ function reiniciar() {
   }
 }
 
+function reset() {
+  reanudarTrasVelasPendiente = false;
+  if (player) {
+    try {
+      player.pauseVideo();
+      player.seekTo(0, true);
+    } catch {
+      return;
+    }
+  }
+  actualizar({
+    isPlaying: false,
+    isMuted: false,
+    isReady: false,
+    isUnavailable: false,
+    isVisible: false,
+    progress: 0,
+  });
+}
+
 function pausarParaMicrofono() {
   reanudarTrasVelasPendiente = state.isPlaying;
   if (reanudarTrasVelasPendiente) pause();
@@ -297,6 +322,8 @@ export const music = {
   pause,
   resume,
   reiniciar,
+  reset,
+  establecerVisible,
   pausarParaMicrofono,
   reanudarTrasVelas,
 };

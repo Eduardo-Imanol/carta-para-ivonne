@@ -49,7 +49,7 @@ export function crearBarraMusica(music) {
 
   function actualizar(estado) {
     const suena = estado.isPlaying && !estado.isMuted;
-    const visible = estado.isReady || estado.isPlaying || estado.isUnavailable;
+    const visible = estado.isVisible && (estado.isReady || estado.isPlaying || estado.isUnavailable);
 
     raiz.classList.toggle('is-visible', visible);
     document.body.classList.toggle('musica-activa', visible);

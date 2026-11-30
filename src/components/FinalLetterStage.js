@@ -47,5 +47,10 @@ export function crearFinalLetterStage() {
     }));
   }
 
-  return { preparar };
+  function reiniciar() {
+    cuerpo?.replaceChildren();
+    preparado = false;
+  }
+
+  return { preparar, reiniciar };
 }

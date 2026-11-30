@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { getMicPermission, useBlowDetector } from '../hooks/useBlowDetector.js';
+import { getMicPermission, releaseMicrophone, useBlowDetector } from '../hooks/useBlowDetector.js';
 
 const CANDLE_COUNT = 8;
 const FLAME_W = 20 / 320;
@@ -460,7 +460,9 @@ function CakeCanvas({ lit, onExtinguish, onReady, onError }) {
 }
 
 function Overlay({ status, onStart, allOut, micBlocked }) {
-  const statusText = 'Sopla las velas o tócalas';
+  const sinMicro = status === 'denied' || status === 'unsupported'
+    || micBlocked === 'denied' || micBlocked === 'unsupported';
+  const statusText = sinMicro ? 'Toca cada vela para apagarla' : 'Sopla las velas o tócalas';
 
   return h('button', {
     className: `pastel-pill backdrop-blur-md border-t border-white/80 border-x border-b border-amber-200/50 ${status === 'listening' ? 'is-escuchando' : ''} ${status === 'calibrating' ? 'is-pidiendo' : ''} ${status === 'denied' || status === 'unsupported' ? 'is-sin-micro' : ''} ${allOut ? 'is-listo' : ''}`.trim(),
@@ -482,7 +484,7 @@ function Overlay({ status, onStart, allOut, micBlocked }) {
   );
 }
 
-function CakeStageApp({ music, onComplete, onError }) {
+function CakeStageApp({ music, onComplete, onError, onReady }) {
   const [lit, setLit] = useState(() => Array.from({ length: CANDLE_COUNT }, () => true));
   const litRef = useRef(lit);
   const blowTimers = useRef([]);
@@ -544,6 +546,19 @@ function CakeStageApp({ music, onComplete, onError }) {
 
   const { status, start, stop } = useBlowDetector(handleBlow);
 
+  useEffect(() => {
+    if (status === 'listening' || status === 'calibrating') {
+      try {
+        window.sessionStorage.setItem('mic-permiso', 'granted');
+      } catch {
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('pastel:micro-listo'));
+    } else if (status === 'denied' || status === 'unsupported') {
+      window.dispatchEvent(new CustomEvent('pastel:micro-denegado'));
+    }
+  }, [status]);
+
   const beginListening = useCallback(() => {
     pauseMusic();
     void start();
@@ -577,13 +592,13 @@ function CakeStageApp({ music, onComplete, onError }) {
   const micPerm = getMicPermission();
   return h('div', { className: 'pastel-stage-r3f' },
     h('div', { className: 'pastel-canvas-wrap' },
-      h(CakeCanvas, { lit, onExtinguish: extinguish, onReady: () => {}, onError: onCanvasError })
+      h(CakeCanvas, { lit, onExtinguish: extinguish, onReady, onError: onCanvasError })
     ),
     h(Overlay, { status, onStart: beginListening, allOut, micBlocked: micPerm })
   );
 }
 
-export function crearCakeBlowStage({ music, onComplete }) {
+export function crearCakeBlowStage({ music, onComplete, onReady }) {
   const mount = document.querySelector('#pastel-canvas-mount');
   const fallback = document.querySelector('#pastel-fallback');
   let root = null;
@@ -605,7 +620,7 @@ export function crearCakeBlowStage({ music, onComplete }) {
       try {
         if (!mount) throw new Error('No existe #pastel-canvas-mount');
         root = createRoot(mount);
-        root.render(h(CakeStageApp, { music, onComplete, onError: mostrarFallback }));
+        root.render(h(CakeStageApp, { music, onComplete, onError: mostrarFallback, onReady }));
       } catch (error) {
         mostrarFallback(error);
       }
@@ -614,6 +629,7 @@ export function crearCakeBlowStage({ music, onComplete }) {
 
   function reiniciar() {
     document.body.classList.remove('en-pastel');
+    releaseMicrophone();
     if (root) {
       try { root.unmount(); } catch {}
       root = null;
