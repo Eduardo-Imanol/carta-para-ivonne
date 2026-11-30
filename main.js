@@ -48,7 +48,7 @@ function encuadrar(raiz, camara, controles) {
   raiz.position.sub(centro);
   const maximo = Math.max(tamano.x, tamano.y, tamano.z) || 1;
   const fov = THREE.MathUtils.degToRad(camara.fov);
-  const distancia = (maximo / (2 * Math.tan(fov / 2))) * 2.9;
+  const distancia = (maximo / (2 * Math.tan(fov / 2))) * 1.93;
   camara.near = Math.max(0.01, distancia / 100);
   camara.far = distancia * 10;
   camara.position.set(0, distancia * 0.18, distancia);
@@ -219,11 +219,11 @@ function crearEfectos(escena, escala, esMovil) {
   geometriaBokeh.setAttribute('position', new THREE.BufferAttribute(posicionesBokeh, 3));
   geometriaBokeh.setAttribute('color', new THREE.BufferAttribute(coloresBokeh, 3));
   const puntosBokeh = new THREE.Points(geometriaBokeh, new THREE.PointsMaterial({
-    size: radio * 0.42,
+    size: radio * 0.3,
     map: suave,
     vertexColors: true,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.24,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   }));

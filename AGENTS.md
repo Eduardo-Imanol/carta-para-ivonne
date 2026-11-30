@@ -12,7 +12,7 @@ Carta digital interactiva de cumpleaños, de mamá para su hija. Proyecto estát
 ## Método de trabajo
 
 - Trabajar **pantalla por pantalla**. Terminar una pantalla y verificar que se vea bien antes de pasar a la siguiente.
-- **Prioridad móvil, no escritorio**: diseñar y revisar primero a 360 px de ancho, sin scroll horizontal. Ajustar el regalo para que ocupe aproximadamente la mitad del viewport; si se ve grande, alejar cámara o reducir escala, nunca agrandar pensando en pantallas anchas. Limitar `devicePixelRatio` a 1.5 en móvil (2 en escritorio) y cargar el pastel solo al llegar a su pantalla.
+- **Prioridad móvil, no escritorio**: diseñar y revisar primero a 360 px de ancho, sin scroll horizontal. El regalo y sus animaciones ocupan aproximadamente las 3/4 partes del área útil; si se ven grandes, alejar cámara o reducir escala, nunca agrandar pensando en pantallas anchas. Las animaciones se escalan junto con el regalo y quedan siempre por detrás del título y del botón, con bokeh sutil para no tapar las letras. Limitar `devicePixelRatio` a 1.5 en móvil (2 en escritorio) y cargar el pastel solo al llegar a su pantalla.
 - Orden: Pantalla 1 (regalo) → Pantalla 2 (recuerdos) → Pantalla 3 (pastel) → Pantalla 4 (carta).
 - Empezar por el esqueleto del repo + Pantalla 1 directamente con Three.js y el GLB del regalo. No hacer primero una versión solo con imagen para tirarla después: la imagen es únicamente respaldo si el `.glb` falla.
 
@@ -110,9 +110,9 @@ Nota: el primer párrafo quedó **superado** por los cambios del 29 nov 21:11 (n
 - [x] Estructura del proyecto: `index.html`, `style.css`, `main.js`, carpeta `assets/` con `regalo.glb` y `pastel.glb`, y `netlify.toml`.
 - [x] Variables CSS con los colores exactos de la sección Paleta.
 - [x] Fondo con el degradado exacto de la sección Paleta; viewport móvil sin scroll horizontal a 360 px.
-- [x] Cargar regalo GLB en Three.js con luz cálida y fondo transparente, ocupando ~50% del viewport y con DPR limitado en móvil. Respaldo: `assets/regalo-fallback.svg`. Escena identificada como `regalo 2`.
+- [x] Cargar regalo GLB en Three.js con luz cálida y fondo transparente, ocupando ~3/4 del área útil y con DPR limitado en móvil. Respaldo: `assets/regalo-fallback.svg`. Escena identificada como `regalo 2`.
 - [ ] Vibración + tap + explosión de confeti/partículas + transición.
-- [ ] Chispas y estelas alrededor del regalo.
+- [x] Chispas y estelas alrededor del regalo, escaladas con él y por detrás del texto.
 - [ ] Pantalla 2: galería por scroll con fotos ya de grandes, sin fechas ni textos por foto.
 - [ ] Pastel GLB en Three.js + brillo + velas apagándose una por una.
 - [ ] Soplar velas con micrófono (Web Audio API) + tocar cada vela.
@@ -121,7 +121,7 @@ Nota: el primer párrafo quedó **superado** por los cambios del 29 nov 21:11 (n
 
 ## Estado real del repo al crear estas reglas
 
-Existen los seis archivos. Paleta y degradado ya corregidos en `style.css` (29 nov 2026). Siguen con contenido de demo genérico que **no cumple** las reglas: `index.html` dice "Carta pastel" y "Toca el regalo o el pastel"; `main.js` carga ambos GLB a la vez y los trata como selección interchangeable. Reescribir todo eso al construir la Pantalla 1.
+Existen los seis archivos. Paleta y degradado correctos en `style.css`. Pantalla 1 implementada: regalo 2 con GLB, chispas, espiral, confeti, bokeh, tap, explosión y transición a una Pantalla 2 mínima (solo título). Falta la vibración, la galería real de recuerdos, el pastel, el micrófono, la carta y la música.
 
 ## Dudas pequeñas pendientes (no bloquean)
 

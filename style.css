@@ -64,13 +64,13 @@ body {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 12% 18%, rgba(232, 200, 122, 0.38) 0 5px, transparent 6px),
-    radial-gradient(circle at 78% 12%, rgba(217, 160, 140, 0.3) 0 8px, transparent 9px),
-    radial-gradient(circle at 88% 34%, rgba(232, 200, 122, 0.24) 0 13px, transparent 14px),
-    radial-gradient(circle at 22% 58%, rgba(232, 200, 122, 0.2) 0 16px, transparent 17px),
-    radial-gradient(circle at 68% 72%, rgba(217, 160, 140, 0.26) 0 10px, transparent 11px),
-    radial-gradient(circle at 34% 86%, rgba(203, 179, 209, 0.28) 0 12px, transparent 13px),
-    radial-gradient(circle at 8% 46%, rgba(217, 160, 140, 0.22) 0 7px, transparent 8px);
+    radial-gradient(circle at 12% 18%, rgba(232, 200, 122, 0.28) 0 4px, transparent 5px),
+    radial-gradient(circle at 78% 12%, rgba(217, 160, 140, 0.22) 0 6px, transparent 7px),
+    radial-gradient(circle at 88% 34%, rgba(232, 200, 122, 0.18) 0 8px, transparent 9px),
+    radial-gradient(circle at 22% 58%, rgba(232, 200, 122, 0.16) 0 9px, transparent 10px),
+    radial-gradient(circle at 68% 72%, rgba(217, 160, 140, 0.2) 0 7px, transparent 8px),
+    radial-gradient(circle at 34% 86%, rgba(203, 179, 209, 0.22) 0 8px, transparent 9px),
+    radial-gradient(circle at 8% 46%, rgba(217, 160, 140, 0.18) 0 5px, transparent 6px);
   animation: bokeh-flotar 18s ease-in-out infinite alternate;
 }
 
@@ -124,7 +124,7 @@ body {
   font-weight: 400;
   line-height: 1.15;
   text-align: center;
-  text-shadow: 0 1px 0 rgba(255, 248, 240, 0.6);
+  text-shadow: 0 1px 0 rgba(255, 248, 240, 0.8), 0 2px 14px rgba(249, 238, 221, 0.95);
 }
 
 .accion {
