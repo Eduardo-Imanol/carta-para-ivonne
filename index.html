@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F9EEDD" />
+    <title>Para Ivonne</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.186.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.186.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="escena" id="regalo-2" data-escena="regalo 2">
+      <canvas id="scene" aria-label="Escena 3D del regalo 2"></canvas>
+      <img id="regalo-fallback" src="./assets/regalo-fallback.svg" alt="Caja de regalo de satén champán con moño dorado" />
+      <h1 class="titulo">Tienes un recuerdo especial</h1>
+      <button class="accion" id="abrir-regalo" type="button">Toca para abrir</button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
