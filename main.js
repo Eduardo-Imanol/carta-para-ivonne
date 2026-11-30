@@ -3,22 +3,133 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { music } from './src/hooks/useMusic.js';
+import { crearBarraMusica } from './src/components/MusicPlayerBar.js';
+
+music.init();
+document.body.appendChild(crearBarraMusica(music));
 
 const canvas = document.querySelector('#scene');
 const respaldo = document.querySelector('#regalo-fallback');
 const boton = document.querySelector('#abrir-regalo');
 const escena = document.querySelector('.escena');
+const destello = document.querySelector('#destello');
+const DURACION_TRANSICION = 1;
+const reduceMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pantalla2 = document.querySelector('#recuerdos');
+const recuerdos = [...document.querySelectorAll('.recuerdo')];
+const botonVolver = document.querySelector('#volver-recuerdos');
+const barraProgreso = document.querySelector('#progreso-recuerdos');
+const pantalla3 = document.querySelector('#pastel');
+const botonContinuar = document.querySelector('#continuar-sorpresa');
+const DURACION_FUNDIDO = 0.45;
+let galeriaPreparada = false;
+let musicaIniciada = false;
+let microfonoPreparado = false;
 
-function prepararPantalla2() {
-  const pantalla = document.createElement('section');
-  pantalla.id = 'recuerdos';
-  pantalla.className = 'pantalla-recuerdos';
-  pantalla.setAttribute('aria-hidden', 'true');
-  const titulo = document.createElement('h2');
-  titulo.textContent = 'Tiempo de Recuerdos';
-  pantalla.append(titulo);
-  document.body.append(pantalla);
-  return pantalla;
+function iniciarMusica() {
+  if (musicaIniciada) return;
+  musicaIniciada = true;
+  music.start();
+}
+
+function prepararMicrofono() {
+  if (microfonoPreparado) return;
+  microfonoPreparado = true;
+}
+
+function mostrarPantalla3() {
+  prepararMicrofono();
+  pantalla2.style.transitionDuration = `${DURACION_FUNDIDO}s`;
+  pantalla3.style.transitionDuration = `${DURACION_FUNDIDO}s`;
+  pantalla2.classList.remove('is-visible');
+  pantalla2.setAttribute('aria-hidden', 'true');
+  pantalla3.classList.add('is-visible');
+  pantalla3.removeAttribute('aria-hidden');
+  window.setTimeout(() => {
+    pantalla2.style.transitionDuration = '';
+    pantalla3.style.transitionDuration = '';
+  }, DURACION_FUNDIDO * 1000);
+}
+
+botonContinuar.addEventListener('click', mostrarPantalla3);
+
+function actualizarProgreso() {
+  const recorrido = pantalla2.scrollHeight - pantalla2.clientHeight;
+  const avance = recorrido > 0 ? Math.min(pantalla2.scrollTop / recorrido, 1) : 0;
+  barraProgreso.style.transform = `scaleX(${avance})`;
+}
+
+pantalla2.addEventListener('scroll', actualizarProgreso, { passive: true });
+window.addEventListener('resize', actualizarProgreso, { passive: true });
+
+function mostrarPantalla2() {
+  pantalla2.scrollTop = 0;
+  if (!galeriaPreparada) prepararGaleria();
+  pantalla2.classList.add('is-visible');
+  pantalla2.removeAttribute('aria-hidden');
+  escena.classList.add('is-oculta');
+  escena.setAttribute('aria-hidden', 'true');
+  actualizarProgreso();
+}
+
+function ocultarPantalla2() {
+  pantalla2.classList.remove('is-visible');
+  pantalla2.setAttribute('aria-hidden', 'true');
+  escena.classList.remove('is-oculta');
+  escena.removeAttribute('aria-hidden');
+}
+
+function activarRespaldo() {
+  let abierto = false;
+  let temporizador = null;
+
+  function abrir() {
+    if (abierto) return;
+    abierto = true;
+    boton.disabled = true;
+    iniciarMusica();
+    if (reduceMovimiento) {
+      mostrarPantalla2();
+      return;
+    }
+    destello.classList.add('is-activo');
+    temporizador = window.setTimeout(() => {
+      mostrarPantalla2();
+      temporizador = null;
+    }, 700);
+  }
+
+  function volver() {
+    if (temporizador !== null) {
+      window.clearTimeout(temporizador);
+      temporizador = null;
+    }
+    destello.classList.remove('is-activo');
+    ocultarPantalla2();
+    abierto = false;
+    boton.disabled = false;
+  }
+
+  boton.addEventListener('click', abrir);
+  botonVolver.addEventListener('click', volver);
+}
+
+function prepararGaleria() {
+  galeriaPreparada = true;
+  if (reduceMovimiento) {
+    recuerdos.forEach((recuerdo) => recuerdo.classList.add('is-visible'));
+    return;
+  }
+
+  const observador = new IntersectionObserver((entradas) => {
+    for (const entrada of entradas) {
+      if (!entrada.isIntersecting) continue;
+      entrada.target.classList.add('is-visible');
+      observador.unobserve(entrada.target);
+    }
+  }, { root: pantalla2, threshold: 0.25, rootMargin: '0px 0px -6% 0px' });
+  recuerdos.forEach((recuerdo) => observador.observe(recuerdo));
 }
 
 function mostrarRespaldo(error) {
@@ -95,7 +206,7 @@ function texturaConfeti() {
   return new THREE.CanvasTexture(lienzo);
 }
 
-function crearEfectos(escena, escala, esMovil) {
+function crearEfectos(escena, camara, escala, esMovil) {
   const radio = escala * 0.72;
   const grupo = new THREE.Group();
   const suave = texturaSuave();
@@ -230,90 +341,37 @@ function crearEfectos(escena, escala, esMovil) {
   puntosBokeh.frustumCulled = false;
   grupo.add(puntosBokeh);
 
-  const explosion = { activa: false, tiempo: 0, duracion: 1.5 };
-
-  const cantidadExplosion = esMovil ? 64 : 110;
-  const piezasExplosion = [];
-  const mallaExplosion = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(radio * 0.06, radio * 0.11),
-    new THREE.MeshBasicMaterial({
-      map: mapaConfeti,
-      transparent: true,
-      opacity: 1,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    }),
-    cantidadExplosion,
-  );
-  for (let i = 0; i < cantidadExplosion; i++) {
-    piezasExplosion.push({
-      posicion: new THREE.Vector3(),
-      velocidad: new THREE.Vector3(),
-      giro: new THREE.Vector3(aleatorio(-6, 6), aleatorio(-6, 6), aleatorio(-3, 3)),
-      fase: aleatorio(0, Math.PI * 2),
-      escala: aleatorio(0.8, 1.4),
-    });
-    mallaExplosion.setColorAt(i, new THREE.Color(paletaConfeti[i % 2]));
-  }
-  mallaExplosion.instanceColor.needsUpdate = true;
-  mallaExplosion.frustumCulled = false;
-  mallaExplosion.visible = false;
-  grupo.add(mallaExplosion);
-
-  const cantidadLuz = esMovil ? 70 : 120;
-  const posicionesLuz = new Float32Array(cantidadLuz * 3);
-  const coloresLuz = new Float32Array(cantidadLuz * 3);
-  const luces = [];
-  const paletaLuz = [0xE8C87A, 0xFFF8F0, 0xC9A227];
-  for (let i = 0; i < cantidadLuz; i++) {
-    luces.push({ posicion: new THREE.Vector3(), velocidad: new THREE.Vector3() });
-    new THREE.Color(paletaLuz[i % paletaLuz.length])
-      .multiplyScalar(aleatorio(0.8, 1.2))
-      .toArray(coloresLuz, i * 3);
-  }
-  const geometriaLuz = new THREE.BufferGeometry();
-  geometriaLuz.setAttribute('position', new THREE.BufferAttribute(posicionesLuz, 3));
-  geometriaLuz.setAttribute('color', new THREE.BufferAttribute(coloresLuz, 3));
-  const puntosLuz = new THREE.Points(geometriaLuz, new THREE.PointsMaterial({
-    size: radio * 0.07,
-    map: suave,
-    vertexColors: true,
+  const aro = { activo: false, tiempo: 0 };
+  const grupoAro = new THREE.Group();
+  const materialAroDorado = new THREE.MeshBasicMaterial({
+    color: 0xE8C87A,
     transparent: true,
-    opacity: 1,
+    opacity: 0,
+    side: THREE.DoubleSide,
     depthWrite: false,
+    depthTest: false,
     blending: THREE.AdditiveBlending,
-  }));
-  puntosLuz.frustumCulled = false;
-  puntosLuz.visible = false;
-  grupo.add(puntosLuz);
+  });
+  const materialAroBlanco = new THREE.MeshBasicMaterial({
+    color: 0xFFFDF8,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  grupoAro.add(new THREE.Mesh(new THREE.RingGeometry(0.84, 1, 96), materialAroDorado));
+  grupoAro.add(new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 96), materialAroBlanco));
+  grupoAro.visible = false;
+  grupo.add(grupoAro);
 
-  function explotar() {
-    explosion.activa = true;
-    explosion.tiempo = 0;
-    mallaExplosion.visible = true;
-    puntosLuz.visible = true;
-    mallaExplosion.material.opacity = 1;
-    puntosLuz.material.opacity = 1;
-    for (const pieza of piezasExplosion) {
-      pieza.posicion.set(
-        aleatorio(-radio * 0.08, radio * 0.08),
-        aleatorio(-radio * 0.08, radio * 0.08),
-        aleatorio(-radio * 0.08, radio * 0.08),
-      );
-      const angulo = aleatorio(0, Math.PI * 2);
-      const fuerza = radio * aleatorio(0.9, 2.2);
-      pieza.velocidad.set(
-        Math.cos(angulo) * fuerza,
-        aleatorio(-0.35, 1) * fuerza + radio * 0.6,
-        Math.sin(angulo) * fuerza * 0.6,
-      );
-    }
-    for (const luz of luces) {
-      luz.posicion.set(0, 0, 0);
-      luz.velocidad.set(aleatorio(-1, 1), aleatorio(-1, 1), aleatorio(-1, 1))
-        .normalize()
-        .multiplyScalar(radio * aleatorio(1.4, 3.2));
-    }
+  function destellar() {
+    aro.activo = true;
+    aro.tiempo = 0;
+    grupoAro.visible = true;
+    materialAroDorado.opacity = 0;
+    materialAroBlanco.opacity = 0;
   }
 
   function actualizar(delta, tiempo) {
@@ -375,45 +433,25 @@ function crearEfectos(escena, escala, esMovil) {
     }
     geometriaBokeh.attributes.position.needsUpdate = true;
 
-    if (explosion.activa) {
-      explosion.tiempo += delta;
-      const progreso = Math.min(explosion.tiempo / explosion.duracion, 1);
-      for (let i = 0; i < cantidadExplosion; i++) {
-        const pieza = piezasExplosion[i];
-        pieza.velocidad.y -= radio * 1.8 * delta;
-        pieza.posicion.addScaledVector(pieza.velocidad, delta);
-        temporal.position.copy(pieza.posicion);
-        temporal.rotation.set(
-          explosion.tiempo * pieza.giro.x + pieza.fase,
-          explosion.tiempo * pieza.giro.y,
-          explosion.tiempo * pieza.giro.z + pieza.fase,
-        );
-        temporal.scale.setScalar(pieza.escala);
-        temporal.updateMatrix();
-        mallaExplosion.setMatrixAt(i, temporal.matrix);
-      }
-      mallaExplosion.instanceMatrix.needsUpdate = true;
-      mallaExplosion.material.opacity = 1 - progreso;
-
-      for (let i = 0; i < cantidadLuz; i++) {
-        const luz = luces[i];
-        luz.posicion.addScaledVector(luz.velocidad, delta);
-        luz.posicion.toArray(posicionesLuz, i * 3);
-      }
-      geometriaLuz.attributes.position.needsUpdate = true;
-      puntosLuz.material.opacity = (1 - progreso) * 0.95;
-
+    if (aro.activo) {
+      aro.tiempo += delta;
+      const progreso = Math.min(aro.tiempo / DURACION_TRANSICION, 1);
+      const avance = 1 - Math.pow(1 - progreso, 3);
+      const brillo = Math.sin(progreso * Math.PI);
+      grupoAro.quaternion.copy(camara.quaternion);
+      grupoAro.scale.setScalar(radio * (0.45 + avance * 2.3));
+      materialAroDorado.opacity = brillo * 0.95;
+      materialAroBlanco.opacity = brillo * 0.8;
       if (progreso >= 1) {
-        explosion.activa = false;
-        mallaExplosion.visible = false;
-        puntosLuz.visible = false;
+        aro.activo = false;
+        grupoAro.visible = false;
       }
     }
   }
 
   actualizar(0, 0);
 
-  return { actualizar, explotar };
+  return { actualizar, destellar };
 }
 
 async function iniciar() {
@@ -427,6 +465,7 @@ async function iniciar() {
     });
   } catch (error) {
     mostrarRespaldo(error);
+    activarRespaldo();
     return;
   }
 
@@ -485,23 +524,26 @@ async function iniciar() {
 
   let modelo;
   let efectos;
+  let escalaModelo;
+  let sinModelo = false;
   try {
     const gltf = await cargador.loadAsync('./assets/regalo.glb');
     modelo = gltf.scene;
     scene.add(modelo);
-    const escala = encuadrar(modelo, camara, controles);
-    efectos = crearEfectos(scene, escala, esMovil);
+    escalaModelo = encuadrar(modelo, camara, controles);
+    efectos = crearEfectos(scene, camara, escalaModelo, esMovil);
   } catch (error) {
     mostrarRespaldo(error);
-    return;
+    sinModelo = true;
   }
 
-  const pantalla2 = prepararPantalla2();
-  const posicionBase = modelo.position.clone();
+  const posicionBase = sinModelo ? null : modelo.position.clone();
   const raycaster = new THREE.Raycaster();
   const puntero = new THREE.Vector2();
   let abierto = false;
   let inicioToque = null;
+  const transicion = { activo: false, tiempo: 0, destello: false };
+  let temporizadorParada = null;
 
   function dosPixeles() {
     const distancia = camara.position.length();
@@ -509,21 +551,62 @@ async function iniciar() {
     return (2 / canvas.clientHeight) * alturaMundo;
   }
 
+  function mostrarPantalla1() {
+    if (temporizadorParada !== null) {
+      window.clearTimeout(temporizadorParada);
+      temporizadorParada = null;
+    }
+    ocultarPantalla2();
+    destello.classList.remove('is-activo');
+    transicion.activo = false;
+    abierto = false;
+    boton.disabled = false;
+    if (!sinModelo) {
+      controles.enabled = true;
+      modelo.scale.setScalar(1);
+      modelo.position.copy(posicionBase);
+      renderer.setAnimationLoop(cuadro);
+    }
+  }
+
+  botonVolver.addEventListener('click', mostrarPantalla1);
+
   function abrir() {
     if (abierto) return;
     abierto = true;
-    modelo.position.copy(posicionBase);
-    modelo.rotation.y = 0;
-    controles.enabled = false;
     boton.disabled = true;
-    efectos.explotar();
-    window.setTimeout(() => {
-      pantalla2.classList.add('is-visible');
-      pantalla2.removeAttribute('aria-hidden');
-      escena.classList.add('is-oculta');
-      escena.setAttribute('aria-hidden', 'true');
-      window.setTimeout(() => renderer.setAnimationLoop(null), 800);
-    }, 1500);
+    iniciarMusica();
+    if (!sinModelo) {
+      modelo.position.copy(posicionBase);
+      modelo.rotation.y = 0;
+      modelo.scale.setScalar(1);
+      controles.enabled = false;
+    }
+
+    if (reduceMovimiento) {
+      mostrarPantalla2();
+      if (!sinModelo) {
+        temporizadorParada = window.setTimeout(() => {
+          renderer.setAnimationLoop(null);
+          temporizadorParada = null;
+        }, 50);
+      }
+      return;
+    }
+
+    if (sinModelo) {
+      destello.classList.add('is-activo');
+      temporizadorParada = window.setTimeout(() => {
+        mostrarPantalla2();
+        temporizadorParada = null;
+      }, 420);
+      return;
+    }
+
+    efectos.destellar();
+    transicion.activo = true;
+    transicion.tiempo = 0;
+    transicion.destello = false;
   }
 
   boton.addEventListener('click', abrir);
@@ -533,7 +616,7 @@ async function iniciar() {
   });
 
   canvas.addEventListener('pointerup', (evento) => {
-    if (!inicioToque || abierto) return;
+    if (sinModelo || !inicioToque || abierto) return;
     const movimiento = Math.hypot(evento.clientX - inicioToque.x, evento.clientY - inicioToque.y);
     inicioToque = null;
     if (movimiento > 8) return;
@@ -556,10 +639,10 @@ async function iniciar() {
     camara.updateProjectionMatrix();
   }
 
-  const reduceMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const temporizador = new THREE.Timer();
 
-  renderer.setAnimationLoop((tiempo) => {
+  function cuadro(tiempo) {
+    if (sinModelo) return;
     temporizador.update(tiempo);
     const delta = temporizador.getDelta();
     const transcurrido = temporizador.getElapsed();
@@ -574,9 +657,34 @@ async function iniciar() {
         posicionBase.z,
       );
     }
+    if (transicion.activo) {
+      transicion.tiempo += delta;
+      const avance = Math.min(transicion.tiempo / DURACION_TRANSICION, 1);
+      const suave = 1 - Math.pow(1 - avance, 3);
+      modelo.scale.setScalar(1 + 0.16 * suave);
+      modelo.position.set(
+        posicionBase.x,
+        posicionBase.y,
+        posicionBase.z + escalaModelo * 0.12 * suave,
+      );
+      if (!transicion.destello && avance >= 0.8) {
+        transicion.destello = true;
+        destello.classList.add('is-activo');
+        mostrarPantalla2();
+      }
+      if (avance >= 1) {
+        transicion.activo = false;
+        temporizadorParada = window.setTimeout(() => {
+          renderer.setAnimationLoop(null);
+          temporizadorParada = null;
+        }, 700);
+      }
+    }
     if (!reduceMovimiento || abierto) efectos.actualizar(delta, transcurrido);
     renderer.render(scene, camara);
-  });
+  }
+
+  if (!sinModelo) renderer.setAnimationLoop(cuadro);
 }
 
 iniciar();

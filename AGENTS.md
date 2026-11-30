@@ -113,7 +113,7 @@ Nota: el primer párrafo quedó **superado** por los cambios del 29 nov 21:11 (n
 - [x] Cargar regalo GLB en Three.js con luz cálida y fondo transparente, ocupando ~3/4 del área útil y con DPR limitado en móvil. Respaldo: `assets/regalo-fallback.svg`. Escena identificada como `regalo 2`.
 - [ ] Vibración + tap + explosión de confeti/partículas + transición.
 - [x] Chispas y estelas alrededor del regalo, escaladas con él y por detrás del texto.
-- [ ] Pantalla 2: galería por scroll con fotos ya de grandes, sin fechas ni textos por foto.
+- [x] Pantalla 2: galería por scroll con fotos ya de grandes, sin fechas ni textos por foto.
 - [ ] Pastel GLB en Three.js + brillo + velas apagándose una por una.
 - [ ] Soplar velas con micrófono (Web Audio API) + tocar cada vela.
 - [ ] Carta final + lluvia de estrellas.

@@ -22,6 +22,104 @@
       <h1 class="titulo">Tienes un recuerdo especial</h1>
       <button class="accion" id="abrir-regalo" type="button">Toca para abrir</button>
     </main>
+    <div class="destello" id="destello" aria-hidden="true"></div>
+    <section id="recuerdos" class="pantalla-recuerdos" aria-hidden="true" aria-label="Tiempo de Recuerdos">
+      <div class="recuerdos-efectos" aria-hidden="true">
+        <div class="recuerdos-efectos__rayos"></div>
+        <div class="recuerdos-efectos__confeti">
+          <span style="--x: 6%; --tam: 5px; --dur: 17s; --retraso: -3s; --deriva: 18px;"></span>
+          <span style="--x: 15%; --tam: 4px; --dur: 21s; --retraso: -11s; --deriva: -14px;"></span>
+          <span style="--x: 23%; --tam: 6px; --dur: 15s; --retraso: -7s; --deriva: 22px;"></span>
+          <span style="--x: 31%; --tam: 4px; --dur: 19s; --retraso: -16s; --deriva: -20px;"></span>
+          <span style="--x: 39%; --tam: 5px; --dur: 23s; --retraso: -5s; --deriva: 12px;"></span>
+          <span style="--x: 47%; --tam: 4px; --dur: 16s; --retraso: -12s; --deriva: -18px;"></span>
+          <span style="--x: 55%; --tam: 6px; --dur: 20s; --retraso: -2s; --deriva: 16px;"></span>
+          <span style="--x: 63%; --tam: 4px; --dur: 18s; --retraso: -9s; --deriva: -22px;"></span>
+          <span style="--x: 71%; --tam: 5px; --dur: 22s; --retraso: -14s; --deriva: 14px;"></span>
+          <span style="--x: 79%; --tam: 4px; --dur: 16s; --retraso: -6s; --deriva: -16px;"></span>
+          <span style="--x: 87%; --tam: 6px; --dur: 19s; --retraso: -18s; --deriva: 20px;"></span>
+          <span style="--x: 95%; --tam: 4px; --dur: 24s; --retraso: -8s; --deriva: -12px;"></span>
+          <span style="--x: 11%; --tam: 5px; --dur: 20s; --retraso: -20s; --deriva: 24px;"></span>
+          <span style="--x: 66%; --tam: 5px; --dur: 21s; --retraso: -15s; --deriva: -10px;"></span>
+        </div>
+        <div class="recuerdos-efectos__destellos">
+          <span style="--x: 9%; --y: 12%; --tam: 16px; --dur: 4.2s; --retraso: -1.1s;"></span>
+          <span style="--x: 27%; --y: 24%; --tam: 11px; --dur: 5.6s; --retraso: -3.4s;"></span>
+          <span style="--x: 43%; --y: 9%; --tam: 14px; --dur: 4.8s; --retraso: -0.6s;"></span>
+          <span style="--x: 58%; --y: 31%; --tam: 10px; --dur: 6.1s; --retraso: -2.7s;"></span>
+          <span style="--x: 74%; --y: 16%; --tam: 17px; --dur: 5.1s; --retraso: -4.2s;"></span>
+          <span style="--x: 91%; --y: 27%; --tam: 12px; --dur: 4.5s; --retraso: -1.9s;"></span>
+          <span style="--x: 18%; --y: 63%; --tam: 13px; --dur: 5.8s; --retraso: -3.9s;"></span>
+          <span style="--x: 83%; --y: 74%; --tam: 15px; --dur: 6.4s; --retraso: -2.2s;"></span>
+          <span style="--x: 35%; --y: 88%; --tam: 11px; --dur: 5.3s; --retraso: -0.9s;"></span>
+          <span style="--x: 68%; --y: 95%; --tam: 14px; --dur: 4.9s; --retraso: -4.6s;"></span>
+        </div>
+      </div>
+      <header class="recuerdos-header">
+        <div class="recuerdos-header__fila">
+          <button class="recuerdos-volver" id="volver-recuerdos" type="button" aria-label="Volver al regalo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18 9 12l6-6" />
+            </svg>
+          </button>
+          <div class="recuerdos-header__texto">
+            <h2 class="titulo-recuerdos">Tiempo de Recuerdos</h2>
+            <p class="recuerdos-bajada">Atesoro cada segundo que he pasado contigo</p>
+          </div>
+        </div>
+        <div class="barra-progreso" aria-hidden="true"><span class="barra-progreso__relleno" id="progreso-recuerdos"></span></div>
+      </header>
+      <div class="recuerdos-contenido">
+        <div class="galeria">
+          <span class="linea-central" aria-hidden="true"></span>
+          <figure class="recuerdo recuerdo--derecha">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-01.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--izquierda">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-02.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--derecha">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-03.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--izquierda">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-04.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--derecha">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-05.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--izquierda">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-06.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--derecha">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-07.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+          <figure class="recuerdo recuerdo--izquierda">
+            <span class="nodo" aria-hidden="true"></span>
+            <img src="./assets/recuerdo-08.jpg" alt="Momento especial compartido" loading="lazy" decoding="async" />
+            <span class="estrellita" aria-hidden="true"></span>
+          </figure>
+        </div>
+        <p class="recuerdos-cierre">Espero que la vida nos regale muchos más momentos especiales juntas</p>
+        <button class="accion accion--continuar" id="continuar-sorpresa" type="button">Continuar a tu sorpresa final</button>
+      </div>
+    </section>
+    <section id="pastel" class="pantalla-pastel" aria-hidden="true" aria-label="Tu sorpresa final" data-escena="pastel">
+      <h2 class="titulo-pastel">Tu sorpresa final</h2>
+    </section>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
