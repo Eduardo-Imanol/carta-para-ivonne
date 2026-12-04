@@ -1,11 +1,12 @@
 const CARTA_URL = './assets/carta.txt';
-const CARTA_RESPALDO = 'Mi querida hija, Hoy, en el día de tu cumpleaños, quiero que sepas que, sin importar cuántos años cumplas o los caminos que decidas tomar, siempre estaré aquí. Seré tu refugio cuando lo necesites, tu porrista más fiel en tus triunfos y la primera en abrazarte si el camino se pone difícil. Te deseo un año lleno de sueños cumplidos, de risas sinceras, de valentía para alcanzar lo que deseas y de mucha paz en tu corazón. Que nunca se apague esa chispa tan hermosa que te hace ser tú misma. ¡Feliz cumpleaños, amor de mi vida! Te amo con todo mi corazón. Con todo mi amor, Tu mamá';
+const CARTA_RESPALDO = 'Mi querida hija, Hoy, en el día de tu cumpleaños, me detengo un momento a mirar atrás y a agradecerle a Dios por el regalo más hermoso que me ha dado: tú. Quiero que sepas que, sin importar cuántos años cumplas o los caminos que decidas tomar, siempre estaré aquí. Seré tu refugio cuando lo necesites, tu porrista más fiel en tus triunfos y la primera en abrazarte si el camino se pone difícil. Te deseo un año lleno de sueños cumplidos, de risas sinceras, de valentía para alcanzar lo que deseas y de mucha paz en tu corazón. Que nunca se apague esa chispa tan hermosa que te hace ser tú misma. ¡Feliz cumpleaños, amor de mi vida! Te amo con todo mi corazón. Con todo mi amor, Tu mamá';
 const CORTES = [
   'Mi querida hija,',
+  'me ha dado: tú.',
   'se pone difícil.',
-  'en tu corazón.',
   'ser tú misma.',
   'todo mi corazón.',
+  'Con todo mi amor,',
 ];
 
 function separarParrafos(texto) {
