@@ -1,12 +1,11 @@
 const CARTA_URL = './assets/carta.txt';
-const CARTA_RESPALDO = 'Hoy es un día muy especial porque celebro el momento en que mi vida cambió para siempre: el día en que llegaste a este mundo para llenarlo de luz, risas y un amor que no conocía. Verte crecer y convertirte en la persona maravillosa que eres hoy es mi mayor orgullo. A través de los años, he visto cómo aprendes, cómo tropiezas y cómo te levantas con una fuerza que siempre me sorprende y me llena de admiración. En este nuevo año de vida que hoy comienzas, deseo de corazón que la vida te devuelva toda la alegría que tú regalas a los demás. Sigue persiguiendo tus sueños con valentía, confiando en quién eres y sabiendo que, sin importar cuánto crezcas o a dónde te lleven tus pasos, aquí estaré siempre: para aplaudir tus triunfos, para abrazarte en los días grises y para amarte incondicionalmente en cada etapa del camino. Que este cumpleaños esté lleno de momentos felices, sonrisas sinceras y la certeza de que eres una mujer extraordinaria. ¡Feliz cumpleaños, mi hija! Te amo con todo mi corazón. Con amor, mamá · para siempre, tu hogar';
+const CARTA_RESPALDO = 'Mi querida hija, Hoy, en el día de tu cumpleaños, quiero que sepas que, sin importar cuántos años cumplas o los caminos que decidas tomar, siempre estaré aquí. Seré tu refugio cuando lo necesites, tu porrista más fiel en tus triunfos y la primera en abrazarte si el camino se pone difícil. Te deseo un año lleno de sueños cumplidos, de risas sinceras, de valentía para alcanzar lo que deseas y de mucha paz en tu corazón. Que nunca se apague esa chispa tan hermosa que te hace ser tú misma. ¡Feliz cumpleaños, amor de mi vida! Te amo con todo mi corazón. Con todo mi amor, Tu mamá';
 const CORTES = [
-  'un amor que no conocía.',
-  'mi mayor orgullo.',
-  'me llena de admiración.',
-  'que tú regalas a los demás.',
-  'en cada etapa del camino.',
-  'una mujer extraordinaria.',
+  'Mi querida hija,',
+  'se pone difícil.',
+  'en tu corazón.',
+  'ser tú misma.',
+  'todo mi corazón.',
 ];
 
 function separarParrafos(texto) {

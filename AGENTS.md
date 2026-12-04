@@ -4,8 +4,8 @@ Carta digital interactiva de cumpleaños, de mamá para su hija. Proyecto estát
 
 ## Identidad y entrega
 
-- Destinataria: **Ivonne, con i latina**. Nunca Yvonne, nunca Valentina.
-- Ivonne ya es una señora grande: todos los textos hablan a una **hija adulta**, nunca a una niña.
+- Destinataria: **Bely**.
+- Bely es una hija adulta: todos los textos hablan a una **hija adulta**, nunca a una niña.
 - Entrega: **lunes 30 de noviembre de 2026**.
 - Estado registrado: 29 nov 2026, 21:12. Eduardo resolvió las dudas y autorizó crear el ODD. Quedan 2 dudas pequeñas que no bloquean empezar.
 
@@ -81,7 +81,7 @@ Nota: el primer párrafo quedó **superado** por los cambios del 29 nov 21:11 (n
 
 ## Cambios confirmados el 29 nov 2026 (21:11)
 
-- Nombre: Ivonne, con i latina.
+- Nombre: Bely.
 - Fechas y fotos de ejemplo, no reales.
 - Pantalla 2 cambiada: sin fotos de pequeña, sin línea de tiempo, sin fechas ni textos por foto.
 - Animaciones: el regalo de la imagen de referencia no está animado; hay que animarlo con chispas doradas, estelas de luz en espiral, confeti dorado, bokeh y destellos de estrella alrededor.
