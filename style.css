@@ -771,7 +771,8 @@ body {
 }
 
 figure.recuerdo:nth-of-type(1) img,
-figure.recuerdo:nth-of-type(2) img {
+figure.recuerdo:nth-of-type(2) img,
+figure.recuerdo:nth-of-type(3) img {
   object-position: center top;
 }
 
